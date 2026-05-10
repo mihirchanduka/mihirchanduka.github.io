@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en" data-theme="1">
+    <head>
+        <meta charset="UTF-8" />
+        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Projects - Mihir Chanduka</title>
+        <meta
+            name="description"
+            content="Projects and hackathons by Mihir Chanduka"
+        />
+        <link rel="stylesheet" href="../index.css" />
+        <meta property="og:title" content="Projects - Mihir Chanduka" />
+        <meta
+            property="og:description"
+            content="Projects and hackathons by Mihir Chanduka"
+        />
+        <link rel="apple-touch-icon" href="../icon.png" />
+        <link rel="icon" href="../favicon.ico" />
+    </head>
+
+    <body id="body-container" class="">
+        <div class="outer-container">
+            <div class="inner-container">
+                <div class="content-container">
+                    <div class="content-row">
+                        <p>
+                            <span>Mihir</span>
+                            <span>Chanduka</span>
+                        </p>
+                    </div>
+                    <div class="content-row">
+                        <p>
+                            <span>Projects</span>
+                            <span>&</span>
+                            <span>Hackathons</span>
+                        </p>
+                    </div>
+                    <div class="content-row content-row-empty"></div>
+
+                    <div class="content-row">
+                        <button id="link-3" class="content-link" tabindex="1">
+                            <span class="button-label">toni&nbsp;&nbsp</span>
+                            <span class="mobile-only">[↗]</span>
+                        </button>
+                    </div>
+                    <div class="content-row">
+                        <button id="link-4" class="content-link" tabindex="1">
+                            <span class="button-label"
+                                >Posterboxd&nbsp;&nbsp</span
+                            >
+                            <span class="mobile-only">[↗]</span>
+                        </button>
+                    </div>
+                    <div class="content-row">
+                        <button id="link-5" class="content-link" tabindex="1">
+                            <span class="button-label">OFAC&nbsp;&nbsp</span>
+                            <span class="mobile-only">[↗]</span>
+                        </button>
+                    </div>
+                    <div class="content-row">
+                        <button id="link-13" class="content-link" tabindex="1">
+                            <span class="button-label"
+                                >alvium recorder&nbsp;&nbsp</span
+                            >
+                            <span class="mobile-only">[↗]</span>
+                        </button>
+                    </div>
+                    <div class="content-row content-row-empty"></div>
+                    <div class="content-row">
+                        <button id="link-14" class="content-link" tabindex="1">
+                            <span class="button-label"
+                                >HackPrinceton&nbsp;[2026]</span
+                            >
+                            <span class="mobile-only">[↗]</span>
+                        </button>
+                    </div>
+                    <div class="content-row">
+                        <button id="link-6" class="content-link" tabindex="1">
+                            <span class="button-label"
+                                >HackPrinceton&nbsp;[2025]</span
+                            >
+                            <span class="mobile-only">[↗]</span>
+                        </button>
+                    </div>
+                    <div class="content-row">
+                        <button id="link-7" class="content-link" tabindex="1">
+                            <span class="button-label"
+                                >HealthHack&nbsp;&nbsp;&nbsp;&nbsp[2025]</span
+                            >
+                            <span class="mobile-only">[↗]</span>
+                        </button>
+                    </div>
+                    <div class="content-row">
+                        <button id="link-8" class="content-link" tabindex="1">
+                            <span class="button-label"
+                                >HackRU&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp[2025]</span
+                            >
+                            <span class="mobile-only">[↗]</span>
+                        </button>
+                    </div>
+                    <div class="content-row">
+                        <button id="link-9" class="content-link" tabindex="1">
+                            <span class="button-label"
+                                >IEEE&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp[2025]</span
+                            >
+                            <span class="mobile-only">[↗]</span>
+                        </button>
+                    </div>
+                    <div class="content-row">
+                        <button id="link-10" class="content-link" tabindex="1">
+                            <span class="button-label"
+                                >HealthHack&nbsp;&nbsp;&nbsp;&nbsp[2024]</span
+                            >
+                            <span class="mobile-only">[↗]</span>
+                        </button>
+                    </div>
+
+                    <div class="content-row content-row-empty"></div>
+
+                    <div class="content-row">
+                        <button
+                            id="home-link"
+                            class="content-link"
+                            tabindex="1"
+                        >
+                            <span class="button-label">Home</span>
+                            <span class="mobile-only">[↵]</span>
+                        </button>
+                    </div>
+                    <div class="content-row content-row-bottom">
+                        <button
+                            id="theme-toggle"
+                            class="content-switch"
+                            tabindex="1"
+                        >
+                            <span class="button-label no-mobile">Theme</span>
+                            <span class="mobile-only">[&#11023;]</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="ascii" class="ascii-container">
+                    <pre data-selection-enabled="false"></pre>
+                    <div id="ascii-hint" class="ascii-hint">[&nbsp;]</div>
+                </div>
+
+                <div id="ascii-click" class="ascii-click-container"></div>
+            </div>
+        </div>
+
+        <script src="../index.js"></script>
+        <script type="module">
+            import { run } from "../src/run.js";
+            import * as program from "../GOL.js";
+            run(program, { element: document.querySelector("pre") });
+        </script>
+    </body>
+</html>
