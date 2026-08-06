@@ -1,11 +1,18 @@
 /**
 @author ertdfgcvb
-@title  Golgol (Infinite & Active)
-@desc   High-res GOL with Wrap-around and Auto-wandering spawner.
+@title  Recursive Life
+@desc   A compact, self-renewing Game of Life study.
 
 */
 
-export const settings = { fps: 30 };
+const reducedMotion = window.matchMedia(
+  "(prefers-reduced-motion: reduce)",
+).matches;
+
+export const settings = {
+  fps: reducedMotion ? 1 : 18,
+  once: reducedMotion,
+};
 
 const KONAMI_CODE = [
   "ArrowUp",
@@ -62,22 +69,48 @@ const easterEgg = {
   particles: [],
 };
 
-// Safe set function with Wrap Around
+// The reference animation lives in a small island rather than filling the
+// whole hero. Dead edges keep that island visually contained.
 function set(val, x, y, w, h, buf) {
-  const xm = ((x % w) + w) % w;
-  const ym = ((y % h) + h) % h;
-  buf[ym * w + xm] = val;
+  if (x < 0 || x >= w || y < 0 || y >= h) return;
+  buf[y * w + x] = val;
 }
 
-// Safe get function with Wrap Around
 function get(x, y, w, h, buf) {
-  const xm = ((x % w) + w) % w;
-  const ym = ((y % h) + h) % h;
-  return buf[ym * w + xm];
+  if (x < 0 || x >= w || y < 0 || y >= h) return 0;
+  return buf[y * w + x];
 }
 
 let cols, rows;
 const data = [];
+
+const LIFE_SEEDS = {
+  acorn: [
+    [1, 0], [3, 1], [0, 2], [1, 2], [4, 2], [5, 2], [6, 2],
+  ],
+  pentomino: [[1, 0], [2, 0], [0, 1], [1, 1], [1, 2]],
+  diehard: [
+    [6, 0], [0, 1], [1, 1], [1, 2], [5, 2], [6, 2], [7, 2],
+  ],
+};
+
+function placePattern(buf, pattern, originX, originY, w, h, flip = false) {
+  for (const [px, py] of pattern) {
+    set(1, originX + (flip ? -px : px), originY + py, w, h, buf);
+  }
+}
+
+function seedComposition(buf, w, h) {
+  buf.fill(0);
+  const centerX = Math.floor(w * 0.58);
+  const centerY = Math.floor(h * 0.42);
+
+  // A sparse parent and a denser successor, vertically stacked like the
+  // article hero. Each evolves under ordinary Conway rules.
+  placePattern(buf, LIFE_SEEDS.diehard, centerX - 3, centerY - 9, w, h);
+  placePattern(buf, LIFE_SEEDS.acorn, centerX - 2, centerY + 5, w, h, true);
+  placePattern(buf, LIFE_SEEDS.pentomino, centerX + 7, centerY + 7, w, h);
+}
 
 function attachKonamiListener() {
   if (easterEgg.listenerAttached || typeof window === "undefined") return;
@@ -233,11 +266,8 @@ export function pre(context, cursor, buffer) {
     data[0] = new Uint8Array(len);
     data[1] = new Uint8Array(len);
 
-    // Initial Random Noise
-    for (let i = 0; i < len; i++) {
-      data[0][i] = Math.random() > 0.5 ? 1 : 0;
-      data[1][i] = data[0][i];
-    }
+    seedComposition(data[0], context.cols, context.rows * 2);
+    data[1].set(data[0]);
   }
 
   const prev = data[context.frame % 2];
@@ -280,21 +310,13 @@ export function pre(context, cursor, buffer) {
     }
   }
 
-  // --- AUTOMATED WANDERING SPAWNER ---
-  // Moves in a smooth wave pattern to ensure constant activity
-  const t = context.time * 2;
-  const autoX = Math.floor((Math.sin(t) * 0.4 + 0.5) * w);
-  const autoY = Math.floor((Math.cos(t * 1.3) * 0.4 + 0.5) * h);
-
-  // Inject life at the auto-cursor position
-  const s = 2; // Brush size
-  for (let dy = -s; dy <= s; dy++) {
-    for (let dx = -s; dx <= s; dx++) {
-      // 50% chance to spawn a cell within the brush area
-      if (Math.random() > 0.5) {
-        set(1, autoX + dx, autoY + dy, w, h, prev);
-      }
-    }
+  // Begin another generation before the pattern disperses across the hero.
+  // The overlap makes the loop feel reproductive rather than like a hard cut.
+  if (context.frame > 0 && context.frame % 260 === 0) {
+    const originX = Math.floor(w * 0.58);
+    const originY = Math.floor(h * 0.48);
+    placePattern(prev, LIFE_SEEDS.acorn, originX, originY, w, h);
+    placePattern(prev, LIFE_SEEDS.pentomino, originX + 8, originY + 4, w, h);
   }
 
   // --- MOUSE INTERACTION ---

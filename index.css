@@ -145,13 +145,9 @@ table {
 }
 
 @font-face {
-    font-family: iAWriterMono;
-    src: url(iAWriterMonoS-Regular.woff);
-}
-
-@font-face {
     font-family: Commit;
     src: url(CommitMono-400-Regular.otf);
+    font-display: swap;
 }
 
 * {
@@ -221,6 +217,7 @@ html[data-theme="7"] {
 .outer-container {
     width: 100vw;
     height: 100vh;
+    height: 100dvh;
     display: grid;
     align-items: center;
     justify-content: center;
@@ -238,7 +235,7 @@ html[data-theme="7"] {
 .content-row {
     height: 24px;
     text-transform: uppercase;
-    pointer: default;
+    cursor: default;
     user-select: none;
     width: 100%;
 }
@@ -248,7 +245,8 @@ html[data-theme="7"] {
     bottom: 0px;
 }
 
-.content-row p {
+.content-row p,
+.content-row h1 {
     display: inline-block;
     border-radius: 2px;
     padding-left: 3px;
@@ -298,6 +296,39 @@ button {
     color: var(--foreground);
 }
 
+a.content-link {
+    display: inline-block;
+    padding-left: 3px;
+    border-radius: 2px;
+    color: inherit;
+    text-decoration: none;
+}
+
+a.content-copy {
+    color: inherit;
+    text-decoration: none;
+}
+
+.project-description {
+    position: absolute;
+    right: 3px;
+    bottom: 0;
+    width: 56%;
+    text-align: right;
+    z-index: 1;
+    background: var(--background);
+    text-transform: uppercase;
+    user-select: none;
+    pointer-events: none;
+}
+
+
+a.content-link:focus-visible {
+    color: var(--background);
+    background: var(--foreground);
+    outline: none;
+}
+
 button:focus-visible {
     color: var(--background);
     background: var(--foreground);
@@ -324,15 +355,8 @@ button:active {
     height: 100%;
     right: 3px;
     top: 0px;
-}
-
-.ascii-click-container {
-    position: absolute;
-    width: 64%;
-    height: 100%;
-    right: 3px;
-    top: 0px;
-    pointer-events: none;
+    overflow: hidden;
+    cursor: crosshair;
 }
 
 pre {
@@ -348,21 +372,18 @@ pre {
     line-height: 1;
     font-kerning: none;
     font-variant-ligatures: none;
+    color: var(--foreground);
+    opacity: 0.9;
 }
 
-.ascii-hint {
-    display: none;
-    position: absolute;
-    top: 0px;
-    right: 0px;
-    background: var(--background);
-    pointer-events: none;
-    user-select: none;
-    cursor: default;
+.ascii-container:hover pre {
+    opacity: 1;
 }
 
-.ascii-hint.show {
-    display: block;
+@media (prefers-reduced-motion: reduce) {
+    .ascii-container {
+        cursor: default;
+    }
 }
 
 /* Tablet */
@@ -418,11 +439,14 @@ pre {
         height: 32px;
     }
 
-    .content-row p {
+    .content-row p,
+    .content-row h1 {
         padding-left: 3px;
     }
 
     button,
+    a.content-link,
+    a.content-copy,
     .content-no-link {
         padding: 0px;
         padding-left: 3px;
@@ -477,32 +501,10 @@ pre {
 
     .ascii-container {
         display: none;
-        z-index: 10;
-        width: 100%;
-        left: 0px;
-        top: calc(100% - 96px);
-        height: calc(100% + 224px);
-        background: #ff9900;
-        padding-bottom: 32px;
     }
 
-    .ascii-click-container {
+    .project-description {
         display: none;
-    }
-
-    .ascii-hint {
-        display: none;
-    }
-
-    .ascii-hint.show {
-        display: none;
-    }
-
-    pre {
-        text-align: left;
-        opacity: 0.2;
-        background: #ff3300;
-        font-size: 18px;
     }
 }
 

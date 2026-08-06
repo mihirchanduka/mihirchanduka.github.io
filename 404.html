@@ -7,21 +7,19 @@
         <title>404 - Not Found</title>
         <meta name="description" content="Mihir Chanduka - Student" />
         <link rel="stylesheet" href="index.css" />
-        <meta property="og:title" content="Mihir Chanduka" />
+o        <meta property="og:title" content="Mihir Chanduka" />
         <meta property="og:description" content="Mihir Chanduka - Student" />
-        <link rel="apple-touch-icon" href="icon.png" />
-        <link rel="icon" href="favicon.ico" />
     </head>
 
     <body id="body-container" class="">
         <div class="outer-container">
             <div class="inner-container">
-                <div class="content-container">
+                <main class="content-container">
                     <div class="content-row">
-                        <p>
+                        <h1>
                             <span>404</span>
                             <span>Not Found</span>
-                        </p>
+                        </h1>
                     </div>
                     <div class="content-row content-row-empty"></div>
                     <div class="content-row">
@@ -29,20 +27,20 @@
                             href="/"
                             class="content-link"
                             tabindex="1"
-                            style="text-decoration: none; color: inherit"
                         >
                             <span class="button-label">Go Home</span>
                             <span class="mobile-only">[↵]</span>
                         </a>
                     </div>
-                </div>
+                </main>
 
-                <div id="ascii" class="ascii-container">
-                    <pre data-selection-enabled="false"></pre>
-                    <div id="ascii-hint" class="ascii-hint">[&nbsp;]</div>
+                <div
+                    id="ascii"
+                    class="ascii-container"
+                    aria-label="Interactive cellular automaton"
+                >
+                    <pre data-selection-enabled="false" aria-hidden="true"></pre>
                 </div>
-
-                <div id="ascii-click" class="ascii-click-container"></div>
             </div>
         </div>
 
