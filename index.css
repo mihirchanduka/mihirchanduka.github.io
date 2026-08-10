@@ -167,6 +167,17 @@ body {
     background: var(--background);
     color: var(--foreground);
     -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+}
+
+html {
+    overflow: hidden;
+}
+
+@media only screen and (max-height: 680px) {
+    html {
+        overflow: auto;
+    }
 }
 
 .content-copy:focus-visible:after,
@@ -179,8 +190,8 @@ body {
 
 /* Themes */
 html[data-theme="1"] {
-    --background: #f7f3e8;
-    --foreground: #1f2328;
+    --background: #dfe6ec;
+    --foreground: #20303c;
 }
 
 html[data-theme="2"] {
@@ -194,8 +205,8 @@ html[data-theme="3"] {
 }
 
 html[data-theme="4"] {
-    --background: #2a2a31;
-    --foreground: #f2d9a6;
+    --background: #10201f;
+    --foreground: #8fd6c4;
 }
 
 html[data-theme="5"] {
