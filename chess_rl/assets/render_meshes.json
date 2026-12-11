@@ -1,0 +1,216 @@
+{
+  "totalFloats": 72666,
+  "totalIndices": 153174,
+  "parts": [
+    {
+      "name": "motoman_arm_right_link_1_s",
+      "bodyId": 36,
+      "inkId": 46,
+      "tone": 0,
+      "vertCount": 3645,
+      "indexCount": 24204,
+      "vertOffset": 0,
+      "indexOffset": 0
+    },
+    {
+      "name": "motoman_arm_right_link_2_l",
+      "bodyId": 37,
+      "inkId": 47,
+      "tone": 1,
+      "vertCount": 1820,
+      "indexCount": 11082,
+      "vertOffset": 10935,
+      "indexOffset": 24204
+    },
+    {
+      "name": "motoman_arm_right_link_3_e",
+      "bodyId": 38,
+      "inkId": 48,
+      "tone": 0,
+      "vertCount": 2948,
+      "indexCount": 19698,
+      "vertOffset": 16395,
+      "indexOffset": 35286
+    },
+    {
+      "name": "motoman_arm_right_link_4_u",
+      "bodyId": 39,
+      "inkId": 49,
+      "tone": 1,
+      "vertCount": 1674,
+      "indexCount": 10272,
+      "vertOffset": 25239,
+      "indexOffset": 54984
+    },
+    {
+      "name": "motoman_arm_right_link_5_r",
+      "bodyId": 40,
+      "inkId": 50,
+      "tone": 0,
+      "vertCount": 1333,
+      "indexCount": 8064,
+      "vertOffset": 30261,
+      "indexOffset": 65256
+    },
+    {
+      "name": "motoman_arm_right_link_6_b",
+      "bodyId": 41,
+      "inkId": 51,
+      "tone": 1,
+      "vertCount": 2201,
+      "indexCount": 15042,
+      "vertOffset": 34260,
+      "indexOffset": 73320
+    },
+    {
+      "name": "motoman_arm_right_link_7_t",
+      "bodyId": 42,
+      "inkId": 52,
+      "tone": 0,
+      "vertCount": 529,
+      "indexCount": 3222,
+      "vertOffset": 40863,
+      "indexOffset": 88362
+    },
+    {
+      "name": "2_2f85_base_mount",
+      "bodyId": 43,
+      "inkId": 83,
+      "tone": 2,
+      "vertCount": 1039,
+      "indexCount": 6702,
+      "vertOffset": 42450,
+      "indexOffset": 91584
+    },
+    {
+      "name": "2_2f85_base",
+      "bodyId": 44,
+      "inkId": 84,
+      "tone": 2,
+      "vertCount": 1417,
+      "indexCount": 9144,
+      "vertOffset": 45567,
+      "indexOffset": 98286
+    },
+    {
+      "name": "2_2f85_right_driver",
+      "bodyId": 46,
+      "inkId": 86,
+      "tone": 3,
+      "vertCount": 672,
+      "indexCount": 4020,
+      "vertOffset": 49818,
+      "indexOffset": 107430
+    },
+    {
+      "name": "2_2f85_right_coupler",
+      "bodyId": 47,
+      "inkId": 87,
+      "tone": 2,
+      "vertCount": 888,
+      "indexCount": 5340,
+      "vertOffset": 51834,
+      "indexOffset": 111450
+    },
+    {
+      "name": "2_2f85_right_spring_link",
+      "bodyId": 48,
+      "inkId": 88,
+      "tone": 2,
+      "vertCount": 840,
+      "indexCount": 5088,
+      "vertOffset": 54498,
+      "indexOffset": 116790
+    },
+    {
+      "name": "2_2f85_right_follower",
+      "bodyId": 49,
+      "inkId": 89,
+      "tone": 2,
+      "vertCount": 1104,
+      "indexCount": 6624,
+      "vertOffset": 57018,
+      "indexOffset": 121878
+    },
+    {
+      "name": "2_2f85_right_pad",
+      "bodyId": 50,
+      "inkId": 90,
+      "tone": 3,
+      "vertCount": 152,
+      "indexCount": 900,
+      "vertOffset": 60330,
+      "indexOffset": 128502
+    },
+    {
+      "name": "2_2f85_right_silicone_pad",
+      "bodyId": 51,
+      "inkId": 91,
+      "tone": 3,
+      "vertCount": 152,
+      "indexCount": 900,
+      "vertOffset": 60786,
+      "indexOffset": 129402
+    },
+    {
+      "name": "2_2f85_left_driver",
+      "bodyId": 52,
+      "inkId": 92,
+      "tone": 3,
+      "vertCount": 672,
+      "indexCount": 4020,
+      "vertOffset": 61242,
+      "indexOffset": 130302
+    },
+    {
+      "name": "2_2f85_left_coupler",
+      "bodyId": 53,
+      "inkId": 93,
+      "tone": 2,
+      "vertCount": 888,
+      "indexCount": 5340,
+      "vertOffset": 63258,
+      "indexOffset": 134322
+    },
+    {
+      "name": "2_2f85_left_spring_link",
+      "bodyId": 54,
+      "inkId": 94,
+      "tone": 2,
+      "vertCount": 840,
+      "indexCount": 5088,
+      "vertOffset": 65922,
+      "indexOffset": 139662
+    },
+    {
+      "name": "2_2f85_left_follower",
+      "bodyId": 55,
+      "inkId": 95,
+      "tone": 2,
+      "vertCount": 1104,
+      "indexCount": 6624,
+      "vertOffset": 68442,
+      "indexOffset": 144750
+    },
+    {
+      "name": "2_2f85_left_pad",
+      "bodyId": 56,
+      "inkId": 96,
+      "tone": 3,
+      "vertCount": 152,
+      "indexCount": 900,
+      "vertOffset": 71754,
+      "indexOffset": 151374
+    },
+    {
+      "name": "2_2f85_left_silicone_pad",
+      "bodyId": 57,
+      "inkId": 97,
+      "tone": 3,
+      "vertCount": 152,
+      "indexCount": 900,
+      "vertOffset": 72210,
+      "indexOffset": 152274
+    }
+  ]
+}

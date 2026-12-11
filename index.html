@@ -181,22 +181,59 @@
                         </button>
                     </div>
                 </div>
-
-                <div id="ascii" class="ascii-container">
-                    <pre data-selection-enabled="false"></pre>
-                    <div id="ascii-hint" class="ascii-hint">[&nbsp;]</div>
-                </div>
-
-                <div id="ascii-click" class="ascii-click-container"></div>
             </div>
         </div>
 
+        <div id="chess-hero" class="chess-hero" hidden></div>
+
         <script src="index.js"></script>
         <script type="module">
-            import { run } from "./src/run.js";
-            import * as program from "./GOL.js";
-            run(program, { element: document.querySelector("pre") });
+            const heroRoot = document.getElementById("chess-hero");
+            const mobileMedia = window.matchMedia(
+                "(max-width: 768px), (hover: none) and (pointer: coarse) and (max-height: 600px), (hover: none) and (pointer: coarse) and (max-width: 600px)"
+            );
+            let hero = null;
+            let loading = false;
+
+            function removeHero() {
+                if (hero) {
+                    hero.destroy();
+                    hero = null;
+                }
+                heroRoot.replaceChildren();
+                heroRoot.hidden = true;
+            }
+
+            async function syncHero() {
+                if (mobileMedia.matches) {
+                    removeHero();
+                    return;
+                }
+                if (hero || loading) return;
+
+                loading = true;
+                try {
+                    const { mountMotomanChessRLHero } = await import(
+                        "./chess_rl/hero.mjs?v=20261211iso3"
+                    );
+                    if (mobileMedia.matches || hero) return;
+
+                    heroRoot.hidden = false;
+                    hero = mountMotomanChessRLHero({
+                        root: heroRoot,
+                        assetsBase: "./chess_rl/assets",
+                        workerUrl: "./chess_rl/w.mjs?v=20261211stage",
+                    });
+                } catch (err) {
+                    console.error("[chess hero]", err);
+                    removeHero();
+                } finally {
+                    loading = false;
+                }
+            }
+
+            syncHero();
+            mobileMedia.addEventListener("change", syncHero);
         </script>
     </body>
 </html>
-x

@@ -1,0 +1,16 @@
+{
+  "xml": "motoman_chess_phys_32.xml",
+  "meshes": [
+    "motoman_c_link_b.stl",
+    "motoman_c_link_e.stl",
+    "motoman_c_link_l.stl",
+    "motoman_c_link_r.stl",
+    "motoman_c_link_s.stl",
+    "motoman_c_link_t.stl",
+    "motoman_c_link_u.stl",
+    "robotiq_2f85_coupler.stl",
+    "robotiq_2f85_driver.stl",
+    "robotiq_2f85_follower.stl",
+    "robotiq_2f85_spring_link.stl"
+  ]
+}

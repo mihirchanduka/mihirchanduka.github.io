@@ -1,0 +1,873 @@
+{
+  "mode": "chess_phys_e2e_32",
+  "pure_e2e": false,
+  "sim_dt": 0.002,
+  "osc_every": 2,
+  "policy_hz": 10,
+  "substeps": 50,
+  "home_q": [
+    0.0,
+    -0.32,
+    0.0,
+    1.56,
+    0.0,
+    1.26,
+    0.0
+  ],
+  "home_ee_pos": [
+    0.45,
+    0.0,
+    0.25
+  ],
+  "home_ee_mat": [
+    0.0,
+    1.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    -1.0
+  ],
+  "torque_limits": [
+    150.0,
+    150.0,
+    150.0,
+    150.0,
+    80.0,
+    80.0,
+    60.0
+  ],
+  "osc_kp_pos": 175.0,
+  "osc_kd_pos": 28.0,
+  "osc_kp_ori": 135.0,
+  "osc_kd_ori": 24.0,
+  "osc_kp_null": 12.0,
+  "osc_kd_null": 5.5,
+  "osc_damping": 0.01,
+  "osc_limit_margin": 0.14,
+  "osc_limit_gain": 55.0,
+  "res_scale": 0.42,
+  "pos_delta_scale": 0.036,
+  "ori_delta_scale": 0.34,
+  "max_pos_lead": 0.075,
+  "max_ori_lead": 0.58,
+  "grip_rate_limit": 4.2,
+  "grip_ctrl_max": 255.0,
+  "grip_driver_max": 0.8,
+  "ee_bounds_lo": [
+    0.265,
+    -0.305,
+    0.014
+  ],
+  "ee_bounds_hi": [
+    0.715,
+    0.305,
+    0.32
+  ],
+  "board": {
+    "cx": 0.495,
+    "cy": 0.0,
+    "z": 0.0,
+    "sq": 0.052,
+    "half": 0.208
+  },
+  "stage_cfg": {
+    "grid": 0.013,
+    "x_lo": 0.3,
+    "x_hi": 0.69,
+    "y_abs": 0.288,
+    "foot_clr": 0.042,
+    "wrist_a": 0.035,
+    "wrist_b": 0.33,
+    "wrist_clr": 0.064,
+    "wrist_r_min": 0.2,
+    "wrist_r_max": 0.7,
+    "wrist_bend": 0.17,
+    "link6_len": 0.2,
+    "w_goal": 0.45,
+    "w_clr": 0.3,
+    "w_yaw": 0.035,
+    "w_q6": 0.4,
+    "at_tol": 0.022,
+    "stall_ticks": 25,
+    "blocked_r": 0.05,
+    "fallen_grasp_head_offset": 0.01,
+    "upright_min_ee_z": 0.068,
+    "upright_release_base_z": 0.034,
+    "held_min_grip": 0.25,
+    "stand_grasp_up": 0.003,
+    "lift_clear_base_z": 0.075,
+    "lift_step": 0.035,
+    "grasp_shifts": [
+      0.01,
+      -0.01,
+      0.0
+    ]
+  },
+  "indices": {
+    "arm_jids": [
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38
+    ],
+    "arm_qadrs": [
+      224,
+      225,
+      226,
+      227,
+      228,
+      229,
+      230
+    ],
+    "arm_dadrs": [
+      192,
+      193,
+      194,
+      195,
+      196,
+      197,
+      198
+    ],
+    "arm_act_ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "q_lo": [
+      -2.8,
+      -1.85,
+      -2.8,
+      -2.25,
+      -2.8,
+      -1.85,
+      -2.8
+    ],
+    "q_hi": [
+      2.8,
+      1.85,
+      2.8,
+      2.25,
+      2.8,
+      1.85,
+      2.8
+    ],
+    "grip_act_id": 0,
+    "grip_qadrs": [
+      231,
+      235
+    ],
+    "ee_site": 64,
+    "left_pad_body": 56,
+    "right_pad_body": 50,
+    "left_pads": [
+      89,
+      90
+    ],
+    "right_pads": [
+      83,
+      84
+    ],
+    "nbody": 58,
+    "pieces": [
+      {
+        "id": 0,
+        "initSq": 0,
+        "color": -1,
+        "type": 4,
+        "h": 0.048,
+        "rBase": 0.0132,
+        "rStem": 0.0128,
+        "bodyId": 4,
+        "qadr": 0,
+        "dadr": 0,
+        "midSite": 0,
+        "baseSite": 1,
+        "geoms": [
+          6,
+          7
+        ]
+      },
+      {
+        "id": 1,
+        "initSq": 1,
+        "color": -1,
+        "type": 2,
+        "h": 0.054,
+        "rBase": 0.013,
+        "rStem": 0.0126,
+        "bodyId": 5,
+        "qadr": 7,
+        "dadr": 6,
+        "midSite": 2,
+        "baseSite": 3,
+        "geoms": [
+          8,
+          9
+        ]
+      },
+      {
+        "id": 2,
+        "initSq": 2,
+        "color": -1,
+        "type": 3,
+        "h": 0.056,
+        "rBase": 0.013,
+        "rStem": 0.0126,
+        "bodyId": 6,
+        "qadr": 14,
+        "dadr": 12,
+        "midSite": 4,
+        "baseSite": 5,
+        "geoms": [
+          10,
+          11
+        ]
+      },
+      {
+        "id": 3,
+        "initSq": 3,
+        "color": -1,
+        "type": 5,
+        "h": 0.062,
+        "rBase": 0.0134,
+        "rStem": 0.013,
+        "bodyId": 7,
+        "qadr": 21,
+        "dadr": 18,
+        "midSite": 6,
+        "baseSite": 7,
+        "geoms": [
+          12,
+          13
+        ]
+      },
+      {
+        "id": 4,
+        "initSq": 4,
+        "color": -1,
+        "type": 6,
+        "h": 0.068,
+        "rBase": 0.0136,
+        "rStem": 0.0132,
+        "bodyId": 8,
+        "qadr": 28,
+        "dadr": 24,
+        "midSite": 8,
+        "baseSite": 9,
+        "geoms": [
+          14,
+          15
+        ]
+      },
+      {
+        "id": 5,
+        "initSq": 5,
+        "color": -1,
+        "type": 3,
+        "h": 0.056,
+        "rBase": 0.013,
+        "rStem": 0.0126,
+        "bodyId": 9,
+        "qadr": 35,
+        "dadr": 30,
+        "midSite": 10,
+        "baseSite": 11,
+        "geoms": [
+          16,
+          17
+        ]
+      },
+      {
+        "id": 6,
+        "initSq": 6,
+        "color": -1,
+        "type": 2,
+        "h": 0.054,
+        "rBase": 0.013,
+        "rStem": 0.0126,
+        "bodyId": 10,
+        "qadr": 42,
+        "dadr": 36,
+        "midSite": 12,
+        "baseSite": 13,
+        "geoms": [
+          18,
+          19
+        ]
+      },
+      {
+        "id": 7,
+        "initSq": 7,
+        "color": -1,
+        "type": 4,
+        "h": 0.048,
+        "rBase": 0.0132,
+        "rStem": 0.0128,
+        "bodyId": 11,
+        "qadr": 49,
+        "dadr": 42,
+        "midSite": 14,
+        "baseSite": 15,
+        "geoms": [
+          20,
+          21
+        ]
+      },
+      {
+        "id": 8,
+        "initSq": 8,
+        "color": -1,
+        "type": 1,
+        "h": 0.044,
+        "rBase": 0.0128,
+        "rStem": 0.0124,
+        "bodyId": 12,
+        "qadr": 56,
+        "dadr": 48,
+        "midSite": 16,
+        "baseSite": 17,
+        "geoms": [
+          22,
+          23
+        ]
+      },
+      {
+        "id": 9,
+        "initSq": 9,
+        "color": -1,
+        "type": 1,
+        "h": 0.044,
+        "rBase": 0.0128,
+        "rStem": 0.0124,
+        "bodyId": 13,
+        "qadr": 63,
+        "dadr": 54,
+        "midSite": 18,
+        "baseSite": 19,
+        "geoms": [
+          24,
+          25
+        ]
+      },
+      {
+        "id": 10,
+        "initSq": 10,
+        "color": -1,
+        "type": 1,
+        "h": 0.044,
+        "rBase": 0.0128,
+        "rStem": 0.0124,
+        "bodyId": 14,
+        "qadr": 70,
+        "dadr": 60,
+        "midSite": 20,
+        "baseSite": 21,
+        "geoms": [
+          26,
+          27
+        ]
+      },
+      {
+        "id": 11,
+        "initSq": 11,
+        "color": -1,
+        "type": 1,
+        "h": 0.044,
+        "rBase": 0.0128,
+        "rStem": 0.0124,
+        "bodyId": 15,
+        "qadr": 77,
+        "dadr": 66,
+        "midSite": 22,
+        "baseSite": 23,
+        "geoms": [
+          28,
+          29
+        ]
+      },
+      {
+        "id": 12,
+        "initSq": 12,
+        "color": -1,
+        "type": 1,
+        "h": 0.044,
+        "rBase": 0.0128,
+        "rStem": 0.0124,
+        "bodyId": 16,
+        "qadr": 84,
+        "dadr": 72,
+        "midSite": 24,
+        "baseSite": 25,
+        "geoms": [
+          30,
+          31
+        ]
+      },
+      {
+        "id": 13,
+        "initSq": 13,
+        "color": -1,
+        "type": 1,
+        "h": 0.044,
+        "rBase": 0.0128,
+        "rStem": 0.0124,
+        "bodyId": 17,
+        "qadr": 91,
+        "dadr": 78,
+        "midSite": 26,
+        "baseSite": 27,
+        "geoms": [
+          32,
+          33
+        ]
+      },
+      {
+        "id": 14,
+        "initSq": 14,
+        "color": -1,
+        "type": 1,
+        "h": 0.044,
+        "rBase": 0.0128,
+        "rStem": 0.0124,
+        "bodyId": 18,
+        "qadr": 98,
+        "dadr": 84,
+        "midSite": 28,
+        "baseSite": 29,
+        "geoms": [
+          34,
+          35
+        ]
+      },
+      {
+        "id": 15,
+        "initSq": 15,
+        "color": -1,
+        "type": 1,
+        "h": 0.044,
+        "rBase": 0.0128,
+        "rStem": 0.0124,
+        "bodyId": 19,
+        "qadr": 105,
+        "dadr": 90,
+        "midSite": 30,
+        "baseSite": 31,
+        "geoms": [
+          36,
+          37
+        ]
+      },
+      {
+        "id": 16,
+        "initSq": 48,
+        "color": 1,
+        "type": 1,
+        "h": 0.044,
+        "rBase": 0.0128,
+        "rStem": 0.0124,
+        "bodyId": 20,
+        "qadr": 112,
+        "dadr": 96,
+        "midSite": 32,
+        "baseSite": 33,
+        "geoms": [
+          38,
+          39
+        ]
+      },
+      {
+        "id": 17,
+        "initSq": 49,
+        "color": 1,
+        "type": 1,
+        "h": 0.044,
+        "rBase": 0.0128,
+        "rStem": 0.0124,
+        "bodyId": 21,
+        "qadr": 119,
+        "dadr": 102,
+        "midSite": 34,
+        "baseSite": 35,
+        "geoms": [
+          40,
+          41
+        ]
+      },
+      {
+        "id": 18,
+        "initSq": 50,
+        "color": 1,
+        "type": 1,
+        "h": 0.044,
+        "rBase": 0.0128,
+        "rStem": 0.0124,
+        "bodyId": 22,
+        "qadr": 126,
+        "dadr": 108,
+        "midSite": 36,
+        "baseSite": 37,
+        "geoms": [
+          42,
+          43
+        ]
+      },
+      {
+        "id": 19,
+        "initSq": 51,
+        "color": 1,
+        "type": 1,
+        "h": 0.044,
+        "rBase": 0.0128,
+        "rStem": 0.0124,
+        "bodyId": 23,
+        "qadr": 133,
+        "dadr": 114,
+        "midSite": 38,
+        "baseSite": 39,
+        "geoms": [
+          44,
+          45
+        ]
+      },
+      {
+        "id": 20,
+        "initSq": 52,
+        "color": 1,
+        "type": 1,
+        "h": 0.044,
+        "rBase": 0.0128,
+        "rStem": 0.0124,
+        "bodyId": 24,
+        "qadr": 140,
+        "dadr": 120,
+        "midSite": 40,
+        "baseSite": 41,
+        "geoms": [
+          46,
+          47
+        ]
+      },
+      {
+        "id": 21,
+        "initSq": 53,
+        "color": 1,
+        "type": 1,
+        "h": 0.044,
+        "rBase": 0.0128,
+        "rStem": 0.0124,
+        "bodyId": 25,
+        "qadr": 147,
+        "dadr": 126,
+        "midSite": 42,
+        "baseSite": 43,
+        "geoms": [
+          48,
+          49
+        ]
+      },
+      {
+        "id": 22,
+        "initSq": 54,
+        "color": 1,
+        "type": 1,
+        "h": 0.044,
+        "rBase": 0.0128,
+        "rStem": 0.0124,
+        "bodyId": 26,
+        "qadr": 154,
+        "dadr": 132,
+        "midSite": 44,
+        "baseSite": 45,
+        "geoms": [
+          50,
+          51
+        ]
+      },
+      {
+        "id": 23,
+        "initSq": 55,
+        "color": 1,
+        "type": 1,
+        "h": 0.044,
+        "rBase": 0.0128,
+        "rStem": 0.0124,
+        "bodyId": 27,
+        "qadr": 161,
+        "dadr": 138,
+        "midSite": 46,
+        "baseSite": 47,
+        "geoms": [
+          52,
+          53
+        ]
+      },
+      {
+        "id": 24,
+        "initSq": 56,
+        "color": 1,
+        "type": 4,
+        "h": 0.048,
+        "rBase": 0.0132,
+        "rStem": 0.0128,
+        "bodyId": 28,
+        "qadr": 168,
+        "dadr": 144,
+        "midSite": 48,
+        "baseSite": 49,
+        "geoms": [
+          54,
+          55
+        ]
+      },
+      {
+        "id": 25,
+        "initSq": 57,
+        "color": 1,
+        "type": 2,
+        "h": 0.054,
+        "rBase": 0.013,
+        "rStem": 0.0126,
+        "bodyId": 29,
+        "qadr": 175,
+        "dadr": 150,
+        "midSite": 50,
+        "baseSite": 51,
+        "geoms": [
+          56,
+          57
+        ]
+      },
+      {
+        "id": 26,
+        "initSq": 58,
+        "color": 1,
+        "type": 3,
+        "h": 0.056,
+        "rBase": 0.013,
+        "rStem": 0.0126,
+        "bodyId": 30,
+        "qadr": 182,
+        "dadr": 156,
+        "midSite": 52,
+        "baseSite": 53,
+        "geoms": [
+          58,
+          59
+        ]
+      },
+      {
+        "id": 27,
+        "initSq": 59,
+        "color": 1,
+        "type": 5,
+        "h": 0.062,
+        "rBase": 0.0134,
+        "rStem": 0.013,
+        "bodyId": 31,
+        "qadr": 189,
+        "dadr": 162,
+        "midSite": 54,
+        "baseSite": 55,
+        "geoms": [
+          60,
+          61
+        ]
+      },
+      {
+        "id": 28,
+        "initSq": 60,
+        "color": 1,
+        "type": 6,
+        "h": 0.068,
+        "rBase": 0.0136,
+        "rStem": 0.0132,
+        "bodyId": 32,
+        "qadr": 196,
+        "dadr": 168,
+        "midSite": 56,
+        "baseSite": 57,
+        "geoms": [
+          62,
+          63
+        ]
+      },
+      {
+        "id": 29,
+        "initSq": 61,
+        "color": 1,
+        "type": 3,
+        "h": 0.056,
+        "rBase": 0.013,
+        "rStem": 0.0126,
+        "bodyId": 33,
+        "qadr": 203,
+        "dadr": 174,
+        "midSite": 58,
+        "baseSite": 59,
+        "geoms": [
+          64,
+          65
+        ]
+      },
+      {
+        "id": 30,
+        "initSq": 62,
+        "color": 1,
+        "type": 2,
+        "h": 0.054,
+        "rBase": 0.013,
+        "rStem": 0.0126,
+        "bodyId": 34,
+        "qadr": 210,
+        "dadr": 180,
+        "midSite": 60,
+        "baseSite": 61,
+        "geoms": [
+          66,
+          67
+        ]
+      },
+      {
+        "id": 31,
+        "initSq": 63,
+        "color": 1,
+        "type": 4,
+        "h": 0.048,
+        "rBase": 0.0132,
+        "rStem": 0.0128,
+        "bodyId": 35,
+        "qadr": 217,
+        "dadr": 186,
+        "midSite": 62,
+        "baseSite": 63,
+        "geoms": [
+          68,
+          69
+        ]
+      }
+    ]
+  },
+  "parityIndices": {
+    "arm_jids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "arm_qadrs": [
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "arm_dadrs": [
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "arm_act_ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "q_lo": [
+      -2.8,
+      -1.85,
+      -2.8,
+      -2.25,
+      -2.8,
+      -1.85,
+      -2.8
+    ],
+    "q_hi": [
+      2.8,
+      1.85,
+      2.8,
+      2.25,
+      2.8,
+      1.85,
+      2.8
+    ],
+    "grip_act_id": 0,
+    "grip_qadrs": [
+      14,
+      18
+    ],
+    "ee_site": 3,
+    "left_pad_body": 41,
+    "right_pad_body": 35,
+    "left_pads": [
+      64,
+      65
+    ],
+    "right_pads": [
+      52,
+      53
+    ],
+    "nbody": 43,
+    "piece_body": 4,
+    "piece_qadr": 0,
+    "piece_dadr": 0,
+    "piece_mid_site": 0,
+    "piece_base_site": 1,
+    "piece_geoms": [
+      7,
+      8,
+      9
+    ],
+    "obs_mocap_ids": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ]
+  },
+  "rl": {
+    "obsDim": 72,
+    "actDim": 7,
+    "layerDims": [
+      72,
+      256,
+      256,
+      7
+    ],
+    "obsEps": 0.0001,
+    "obsClip": 10.0
+  }
+}

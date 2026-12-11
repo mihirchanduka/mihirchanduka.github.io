@@ -1,0 +1,42 @@
+{
+  "totalFloats": 22707,
+  "totalIndices": 45900,
+  "pieces": {
+    "1": {
+      "vertCount": 1032,
+      "indexCount": 6264,
+      "vertOffset": 0,
+      "indexOffset": 0
+    },
+    "2": {
+      "vertCount": 1228,
+      "indexCount": 7566,
+      "vertOffset": 3096,
+      "indexOffset": 6264
+    },
+    "3": {
+      "vertCount": 1283,
+      "indexCount": 7758,
+      "vertOffset": 6780,
+      "indexOffset": 13830
+    },
+    "4": {
+      "vertCount": 1327,
+      "indexCount": 8022,
+      "vertOffset": 10629,
+      "indexOffset": 21588
+    },
+    "5": {
+      "vertCount": 1345,
+      "indexCount": 8160,
+      "vertOffset": 14610,
+      "indexOffset": 29610
+    },
+    "6": {
+      "vertCount": 1354,
+      "indexCount": 8130,
+      "vertOffset": 18645,
+      "indexOffset": 37770
+    }
+  }
+}

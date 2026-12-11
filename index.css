@@ -359,6 +359,51 @@ button:active {
     display: inline-block;
 }
 
+.outer-container {
+    position: relative;
+    z-index: 10;
+    pointer-events: none;
+}
+
+.inner-container,
+.content-container {
+    pointer-events: none;
+}
+
+.content-container a,
+.content-container button {
+    pointer-events: auto;
+}
+
+.chess-hero {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+}
+
+.chess-hero .sim-canvas,
+.chess-hero .gol-morph-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+}
+
+.chess-hero .sim-canvas {
+    z-index: 1;
+    cursor: grab;
+}
+
+.chess-hero .sim-canvas:active {
+    cursor: grabbing;
+}
+
+.chess-hero .gol-morph-canvas {
+    z-index: 3;
+    pointer-events: none;
+}
+
 /* ASCII Animation */
 .ascii-container {
     position: absolute;

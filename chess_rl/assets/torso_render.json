@@ -1,0 +1,29 @@
+{
+ "meshes": [
+  {
+   "name": "torso",
+   "vertexCount": 6716,
+   "indexCount": 29676,
+   "byteOffset": 0
+  },
+  {
+   "name": "base",
+   "vertexCount": 2618,
+   "indexCount": 10554,
+   "byteOffset": 279888
+  }
+ ],
+ "torso": {
+  "pos": [
+   0.1,
+   0.0,
+   0.115
+  ],
+  "quat": [
+   0.0,
+   0.0,
+   -0.707107,
+   0.707107
+  ]
+ }
+}
