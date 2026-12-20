@@ -218,10 +218,42 @@ export function run(program, runSettings, userData = {}) {
 
     // Metrics object, calc once (below)
     let metrics;
+    let elementWidth = 0;
+    let elementHeight = 0;
+
+    function updateElementSize() {
+      const rect = settings.element.getBoundingClientRect();
+      elementWidth = rect.width;
+      elementHeight = rect.height;
+    }
+
+    let resizeObserver = null;
+    if (typeof ResizeObserver == "function") {
+      resizeObserver = new ResizeObserver((entries) => {
+        const box = entries[0]?.contentRect;
+        if (box) {
+          elementWidth = box.width;
+          elementHeight = box.height;
+        } else {
+          updateElementSize();
+        }
+      });
+      resizeObserver.observe(settings.element);
+    } else if (typeof window != "undefined") {
+      window.addEventListener("resize", updateElementSize);
+    }
 
     function boot() {
+      updateElementSize();
       metrics = calcMetrics(settings.element);
-      const context = getContext(state, settings, metrics, fps);
+      const context = getContext(
+        state,
+        settings,
+        metrics,
+        fps,
+        elementWidth,
+        elementHeight,
+      );
       if (typeof program.boot == "function") {
         program.boot(context, buffer, userData);
       }
@@ -237,6 +269,7 @@ export function run(program, runSettings, userData = {}) {
 
     // Used to track window resize
     let cols, rows;
+    const coord = { x: 0, y: 0, index: 0 };
 
     // Main program loop
     function loop(t) {
@@ -249,7 +282,14 @@ export function run(program, runSettings, userData = {}) {
       }
 
       // Snapshot of context data
-      const context = getContext(state, settings, metrics, fps);
+      const context = getContext(
+        state,
+        settings,
+        metrics,
+        fps,
+        elementWidth,
+        elementHeight,
+      );
 
       // FPS update
       fps.update(t);
@@ -258,7 +298,9 @@ export function run(program, runSettings, userData = {}) {
       timeSample = t - (delta % interval); // adjust timeSample
       state.time = t + timeOffset; // increment time + initial offs
       state.frame++; // increment frame counter
-      storage.store(LOCAL_STORAGE_KEY_STATE, state); // store state
+      if (settings.restoreState) {
+        storage.store(LOCAL_STORAGE_KEY_STATE, state); // store state
+      }
 
       // Cursor update
       const cursor = {
@@ -302,25 +344,21 @@ export function run(program, runSettings, userData = {}) {
       if (typeof program.main == "function") {
         for (let j = 0; j < context.rows; j++) {
           const offs = j * context.cols;
+          coord.y = j;
           for (let i = 0; i < context.cols; i++) {
             const idx = i + offs;
-            // Override content:
-            // buffer[idx] = program.main({x:i, y:j, index:idx}, context, cursor, buffer, userData)
-            const out = program.main(
-              { x: i, y: j, index: idx },
-              context,
-              cursor,
-              buffer,
-              userData,
-            );
+            coord.x = i;
+            coord.index = idx;
+            const out = program.main(coord, context, cursor, buffer, userData);
+            const cell = buffer[idx];
             if (typeof out == "object" && out !== null) {
-              buffer[idx] = { ...buffer[idx], ...out };
+              Object.assign(cell, out);
             } else {
-              buffer[idx] = { ...buffer[idx], char: out };
+              cell.char = out;
             }
             // Fix undefined / null / etc.
-            if (!Boolean(buffer[idx].char) && buffer[idx].char !== 0) {
-              buffer[idx].char = EMPTY_CELL;
+            if (!cell.char && cell.char !== 0) {
+              cell.char = EMPTY_CELL;
             }
           }
         }
@@ -360,18 +398,17 @@ export function run(program, runSettings, userData = {}) {
 // Build / update the 'context' object (immutable)
 // A bit of spaghetti... but the context object needs to be ready for
 // the boot function and also to be updated at each frame.
-function getContext(state, settings, metrics, fps) {
-  const rect = settings.element.getBoundingClientRect();
-  const cols = settings.cols || Math.floor(rect.width / metrics.cellWidth);
-  const rows = settings.rows || Math.floor(rect.height / metrics.lineHeight);
+function getContext(state, settings, metrics, fps, width, height) {
+  const cols = settings.cols || Math.floor(width / metrics.cellWidth);
+  const rows = settings.rows || Math.floor(height / metrics.lineHeight);
   return Object.freeze({
     frame: state.frame,
     time: state.time,
     cols,
     rows,
     metrics,
-    width: rect.width,
-    height: rect.height,
+    width,
+    height,
     settings,
     // Runtime & debug data
     runtime: Object.freeze({

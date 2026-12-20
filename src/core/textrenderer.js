@@ -60,6 +60,10 @@ function render(context, buffer) {
     // and specifically check if a change in style
     // or char happened on the whole row.
     let rowNeedsUpdate = false;
+    let isPlainRow = true;
+    const defaultColor = context.settings.color;
+    const defaultBg = context.settings.backgroundColor;
+    const defaultWeight = context.settings.fontWeight;
     for (let i = 0; i < cols; i++) {
       const idx = i + offs;
       const newCell = buffer[idx];
@@ -67,12 +71,44 @@ function render(context, buffer) {
       if (!isSameCell(newCell, oldCell)) {
         if (rowNeedsUpdate == false) updatedRowNum++;
         rowNeedsUpdate = true;
-        backBuffer[idx] = { ...newCell };
+        if (oldCell) {
+          oldCell.char = newCell.char;
+          oldCell.color = newCell.color;
+          oldCell.backgroundColor = newCell.backgroundColor;
+          oldCell.fontWeight = newCell.fontWeight;
+        } else {
+          backBuffer[idx] = {
+            char: newCell.char,
+            color: newCell.color,
+            backgroundColor: newCell.backgroundColor,
+            fontWeight: newCell.fontWeight,
+          };
+        }
+      }
+      if (
+        isPlainRow &&
+        (newCell.beginHTML ||
+          newCell.endHTML ||
+          newCell.color !== defaultColor ||
+          newCell.backgroundColor !== defaultBg ||
+          newCell.fontWeight !== defaultWeight)
+      ) {
+        isPlainRow = false;
       }
     }
 
     // Skip row if update is not necessary
     if (rowNeedsUpdate == false) continue;
+
+    // Fast path: write plain text directly without span wrappers or HTML parsing
+    if (isPlainRow) {
+      let text = "";
+      for (let i = 0; i < cols; i++) {
+        text += buffer[i + offs].char;
+      }
+      element.childNodes[j].textContent = text;
+      continue;
+    }
 
     let html = ""; // Accumulates the markup
     let prevCell = {}; //defaultCell

@@ -83,6 +83,53 @@ function get(x, y, w, h, buf) {
 
 let cols, rows;
 const data = [];
+let activeGrid = null;
+const BLOCK_CHARS = [" ", "▄", "▀", "█"];
+const STAGNANT_FRAME_LIMIT = 24;
+const recentHashes = new Uint32Array(4);
+let hashIdx = 0;
+let stagnantFrames = 0;
+const NEIGHBOR_OFFSETS = [
+  [-1, -1], [0, -1], [1, -1],
+  [-1, 0], [1, 0],
+  [-1, 1], [0, 1], [1, 1],
+];
+
+function resetStagnation() {
+  recentHashes.fill(0);
+  hashIdx = 0;
+  stagnantFrames = 0;
+}
+
+function injectNeighborPixel(buf, w, h, aliveCount) {
+  let target = Math.floor(Math.random() * aliveCount);
+  let lx = -1;
+  let ly = -1;
+  for (let y = 0; y < h && lx === -1; y++) {
+    const row = y * w;
+    for (let x = 0; x < w; x++) {
+      if (buf[row + x]) {
+        if (target-- === 0) {
+          lx = x;
+          ly = y;
+          break;
+        }
+      }
+    }
+  }
+  if (lx === -1) return;
+
+  const start = randInt(0, 7);
+  for (let k = 0; k < 8; k++) {
+    const [dx, dy] = NEIGHBOR_OFFSETS[(start + k) & 7];
+    const nx = lx + dx;
+    const ny = ly + dy;
+    if (nx >= 0 && nx < w && ny >= 0 && ny < h && buf[ny * w + nx] === 0) {
+      buf[ny * w + nx] = 1;
+      return;
+    }
+  }
+}
 
 const LIFE_SEEDS = {
   acorn: [
@@ -92,24 +139,64 @@ const LIFE_SEEDS = {
   diehard: [
     [6, 0], [0, 1], [1, 1], [1, 2], [5, 2], [6, 2], [7, 2],
   ],
+  glider: [
+    [1, 0], [2, 1], [0, 2], [1, 2], [2, 2],
+  ],
 };
+const SEED_LIST = Object.values(LIFE_SEEDS);
 
-function placePattern(buf, pattern, originX, originY, w, h, flip = false) {
+function randInt(min, max) {
+  return min + Math.floor(Math.random() * (max - min + 1));
+}
+
+function transformPattern(pattern) {
+  const rot = randInt(0, 3);
+  const flip = Math.random() < 0.5;
+  return pattern.map(([dx, dy]) => {
+    let x = flip ? -dx : dx;
+    let y = dy;
+    for (let r = 0; r < rot; r++) {
+      const nx = -y;
+      const ny = x;
+      x = nx;
+      y = ny;
+    }
+    return [x, y];
+  });
+}
+
+function placePattern(buf, pattern, originX, originY, w, h) {
   for (const [px, py] of pattern) {
-    set(1, originX + (flip ? -px : px), originY + py, w, h, buf);
+    set(1, originX + px, originY + py, w, h, buf);
   }
+}
+
+function placeRandomSeed(buf, cx, cy, w, h) {
+  const pattern = transformPattern(
+    SEED_LIST[Math.floor(Math.random() * SEED_LIST.length)],
+  );
+  const x = Math.max(4, Math.min(w - 5, cx));
+  const y = Math.max(4, Math.min(h - 5, cy));
+  placePattern(buf, pattern, x, y, w, h);
 }
 
 function seedComposition(buf, w, h) {
   buf.fill(0);
-  const centerX = Math.floor(w * 0.58);
-  const centerY = Math.floor(h * 0.42);
+  const centerX = Math.floor(w * 0.56) + randInt(-5, 5);
+  const centerY = Math.floor(h * 0.46) + randInt(-5, 5);
+  const rx = Math.max(10, Math.floor(w * 0.14));
+  const ry = Math.max(10, Math.floor(h * 0.18));
+  const baseAngle = Math.random() * Math.PI * 2;
 
-  // A sparse parent and a denser successor, vertically stacked like the
-  // article hero. Each evolves under ordinary Conway rules.
-  placePattern(buf, LIFE_SEEDS.diehard, centerX - 3, centerY - 9, w, h);
-  placePattern(buf, LIFE_SEEDS.acorn, centerX - 2, centerY + 5, w, h, true);
-  placePattern(buf, LIFE_SEEDS.pentomino, centerX + 7, centerY + 7, w, h);
+  // Place 6 randomly chosen and oriented seeds around the island center
+  // with slight angular/radial jitter so they stay balanced and lively.
+  for (let i = 0; i < 6; i++) {
+    const angle = baseAngle + (i / 6) * Math.PI * 2 + (Math.random() - 0.5) * 0.45;
+    const radiusScale = 0.75 + Math.random() * 0.5;
+    const x = centerX + Math.round(Math.cos(angle) * rx * radiusScale);
+    const y = centerY + Math.round(Math.sin(angle) * ry * radiusScale);
+    placeRandomSeed(buf, x, y, w, h);
+  }
 }
 
 function attachKonamiListener() {
@@ -268,6 +355,7 @@ export function pre(context, cursor, buffer) {
 
     seedComposition(data[0], context.cols, context.rows * 2);
     data[1].set(data[0]);
+    resetStagnation();
   }
 
   const prev = data[context.frame % 2];
@@ -291,6 +379,7 @@ export function pre(context, cursor, buffer) {
     if (elapsed >= totalDuration) {
       easterEgg.active = false;
       prev.set(curr);
+      resetStagnation();
     } else {
       curr.fill(0);
       const t = Math.min(1, elapsed / EASTER_EGG_MOVE_MS);
@@ -306,6 +395,7 @@ export function pre(context, cursor, buffer) {
         set(1, x, y, w, h, curr);
       }
 
+      activeGrid = curr;
       return;
     }
   }
@@ -313,10 +403,10 @@ export function pre(context, cursor, buffer) {
   // Begin another generation before the pattern disperses across the hero.
   // The overlap makes the loop feel reproductive rather than like a hard cut.
   if (context.frame > 0 && context.frame % 260 === 0) {
-    const originX = Math.floor(w * 0.58);
-    const originY = Math.floor(h * 0.48);
-    placePattern(prev, LIFE_SEEDS.acorn, originX, originY, w, h);
-    placePattern(prev, LIFE_SEEDS.pentomino, originX + 8, originY + 4, w, h);
+    const originX = Math.floor(w * 0.58) + randInt(-10, 10);
+    const originY = Math.floor(h * 0.48) + randInt(-10, 10);
+    placeRandomSeed(prev, originX, originY, w, h);
+    placeRandomSeed(prev, originX + randInt(6, 12), originY + randInt(-4, 6), w, h);
   }
 
   // --- MOUSE INTERACTION ---
@@ -343,11 +433,37 @@ export function pre(context, cursor, buffer) {
   if (cursor.pressed) {
     stampBrush(prev, cx, cy, 3, w, h, 0.7);
   }
+  if (moved || cursor.pressed) {
+    resetStagnation();
+  }
 
   // --- SIMULATION LOOP ---
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const current = get(x, y, w, h, prev);
+  let aliveCount = 0;
+  let hash = 2166136261;
+
+  // Fast direct-indexing pass for interior cells (avoids 9 bounds-checked calls/cell)
+  for (let y = 1; y < h - 1; y++) {
+    const row = y * w;
+    for (let x = 1; x < w - 1; x++) {
+      const idx = row + x;
+      const neighbors =
+        prev[idx - w - 1] + prev[idx - w] + prev[idx - w + 1] +
+        prev[idx - 1]                     + prev[idx + 1] +
+        prev[idx + w - 1] + prev[idx + w] + prev[idx + w + 1];
+      const next = prev[idx]
+        ? neighbors === 2 || neighbors === 3 ? 1 : 0
+        : neighbors === 3 ? 1 : 0;
+      curr[idx] = next;
+      if (next) {
+        aliveCount++;
+        hash = Math.imul(hash ^ idx, 16777619);
+      }
+    }
+  }
+
+  // Exact dead-edge boundary pass for the 1-cell border ring
+  for (let x = 0; x < w; x++) {
+    for (const y of h > 1 ? [0, h - 1] : [0]) {
       const neighbors =
         get(x - 1, y - 1, w, h, prev) +
         get(x, y - 1, w, h, prev) +
@@ -357,29 +473,74 @@ export function pre(context, cursor, buffer) {
         get(x - 1, y + 1, w, h, prev) +
         get(x, y + 1, w, h, prev) +
         get(x + 1, y + 1, w, h, prev);
-
       const idx = y * w + x;
-      if (current == 1) {
-        curr[idx] = neighbors == 2 || neighbors == 3 ? 1 : 0;
-      } else {
-        curr[idx] = neighbors == 3 ? 1 : 0;
+      const next = prev[idx]
+        ? neighbors === 2 || neighbors === 3 ? 1 : 0
+        : neighbors === 3 ? 1 : 0;
+      curr[idx] = next;
+      if (next) {
+        aliveCount++;
+        hash = Math.imul(hash ^ idx, 16777619);
       }
     }
   }
+  for (let y = 1; y < h - 1; y++) {
+    for (const x of w > 1 ? [0, w - 1] : [0]) {
+      const neighbors =
+        get(x - 1, y - 1, w, h, prev) +
+        get(x, y - 1, w, h, prev) +
+        get(x + 1, y - 1, w, h, prev) +
+        get(x - 1, y, w, h, prev) +
+        get(x + 1, y, w, h, prev) +
+        get(x - 1, y + 1, w, h, prev) +
+        get(x, y + 1, w, h, prev) +
+        get(x + 1, y + 1, w, h, prev);
+      const idx = y * w + x;
+      const next = prev[idx]
+        ? neighbors === 2 || neighbors === 3 ? 1 : 0
+        : neighbors === 3 ? 1 : 0;
+      curr[idx] = next;
+      if (next) {
+        aliveCount++;
+        hash = Math.imul(hash ^ idx, 16777619);
+      }
+    }
+  }
+
+  // Gently nudge stagnant states (still lifes, short oscillators, or empty)
+  hash >>>= 0;
+  const isRepeating =
+    hash === recentHashes[0] ||
+    hash === recentHashes[1] ||
+    hash === recentHashes[2] ||
+    hash === recentHashes[3];
+  recentHashes[hashIdx] = hash;
+  hashIdx = (hashIdx + 1) & 3;
+
+  if (isRepeating) {
+    stagnantFrames++;
+    if (stagnantFrames >= STAGNANT_FRAME_LIMIT) {
+      if (aliveCount === 0) {
+        placeRandomSeed(
+          curr,
+          Math.floor(w * 0.56) + randInt(-6, 6),
+          Math.floor(h * 0.46) + randInt(-6, 6),
+          w,
+          h,
+        );
+      } else {
+        injectNeighborPixel(curr, w, h, aliveCount);
+      }
+      resetStagnation();
+    }
+  } else {
+    stagnantFrames = 0;
+  }
+
+  activeGrid = curr;
 }
 
-export function main(coord, context, buffer) {
-  const curr = data[(context.frame + 1) % 2];
-  const w = context.cols;
-  const idx = coord.x + coord.y * 2 * w;
-
-  // Get values
-  const upper = curr[idx];
-  const lower = curr[idx + w];
-
-  if (upper && lower) return "█";
-  if (upper) return "▀";
-  if (lower) return "▄";
-
-  return " ";
+export function main(coord) {
+  const idx = coord.x + coord.y * 2 * cols;
+  return BLOCK_CHARS[(activeGrid[idx] << 1) | activeGrid[idx + cols]];
 }
