@@ -39,16 +39,15 @@
                     class="ascii-container"
                     aria-label="Interactive cellular automaton"
                 >
-                    <pre data-selection-enabled="false" aria-hidden="true"></pre>
+                    <canvas class="gol-canvas" aria-hidden="true"></canvas>
                 </div>
             </div>
         </div>
 
         <script src="index.js"></script>
         <script type="module">
-            import { run } from "./src/run.js";
-            import * as program from "./GOL.js";
-            run(program, { element: document.querySelector("pre") });
+            import { initGOL } from "./GOL.js";
+            initGOL(document.getElementById("ascii"));
         </script>
     </body>
 </html>

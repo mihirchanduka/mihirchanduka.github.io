@@ -1,546 +1,926 @@
 /**
-@author ertdfgcvb
-@title  Recursive Life
-@desc   A compact, self-renewing Game of Life study.
+ * Conway's Game of Life canvas field, adapted from https://pi.dev/roam
+ * and tuned to the site's monochrome theme variables and container layout.
+ */
 
-*/
-
-const reducedMotion = window.matchMedia(
-  "(prefers-reduced-motion: reduce)",
-).matches;
-
-export const settings = {
-  fps: reducedMotion ? 1 : 18,
-  once: reducedMotion,
+const PATTERNS = {
+  glider: [".O.", "..O", "OOO"],
+  lwss: [".O..O", "O....", "O...O", "OOOO."],
+  mwss: ["...O..", ".O...O", "O.....", "O....O", "OOOOO."],
+  rPentomino: [".OO", "OO.", ".O."],
+  piHeptomino: ["OOO", "O.O", "O.O"],
+  bHeptomino: ["O.OO", "OOO.", ".O.."],
+  acorn: [".O.....", "...O...", "OO..OOO"],
+  thunderbird: ["OOO", "...", ".O.", ".O.", ".O."],
 };
 
-const KONAMI_CODE = [
-  "ArrowUp",
-  "ArrowUp",
-  "ArrowDown",
-  "ArrowDown",
-  "ArrowLeft",
-  "ArrowRight",
-  "ArrowLeft",
-  "ArrowRight",
-  "b",
-  "a",
-];
-const EASTER_EGG_MOVE_MS = 1800;
-const EASTER_EGG_HOLD_MS = 2200;
-
-const GLYPHS = {
-  " ": ["000", "000", "000", "000", "000"],
-  A: ["010", "101", "111", "101", "101"],
-  B: ["110", "101", "110", "101", "110"],
-  C: ["111", "100", "100", "100", "111"],
-  D: ["110", "101", "101", "101", "110"],
-  E: ["111", "100", "110", "100", "111"],
-  F: ["111", "100", "110", "100", "100"],
-  G: ["111", "100", "101", "101", "111"],
-  H: ["101", "101", "111", "101", "101"],
-  I: ["111", "010", "010", "010", "111"],
-  J: ["001", "001", "001", "101", "111"],
-  K: ["101", "101", "110", "101", "101"],
-  L: ["100", "100", "100", "100", "111"],
-  M: ["101", "111", "111", "101", "101"],
-  N: ["101", "111", "111", "111", "101"],
-  O: ["111", "101", "101", "101", "111"],
-  P: ["111", "101", "111", "100", "100"],
-  Q: ["111", "101", "101", "111", "001"],
-  R: ["111", "101", "111", "110", "101"],
-  S: ["111", "100", "111", "001", "111"],
-  T: ["111", "010", "010", "010", "010"],
-  U: ["101", "101", "101", "101", "111"],
-  V: ["101", "101", "101", "101", "010"],
-  W: ["101", "101", "111", "111", "101"],
-  X: ["101", "101", "010", "101", "101"],
-  Y: ["101", "101", "010", "010", "010"],
-  Z: ["111", "001", "010", "100", "111"],
-};
-
-const easterEgg = {
-  active: false,
-  pending: false,
-  keyIndex: 0,
-  listenerAttached: false,
-  startTime: 0,
-  sizeKey: "",
-  particles: [],
-};
-
-// The reference animation lives in a small island rather than filling the
-// whole hero. Dead edges keep that island visually contained.
-function set(val, x, y, w, h, buf) {
-  if (x < 0 || x >= w || y < 0 || y >= h) return;
-  buf[y * w + x] = val;
-}
-
-function get(x, y, w, h, buf) {
-  if (x < 0 || x >= w || y < 0 || y >= h) return 0;
-  return buf[y * w + x];
-}
-
-let cols, rows;
-const data = [];
-let activeGrid = null;
-const BLOCK_CHARS = [" ", "▄", "▀", "█"];
-const STAGNANT_FRAME_LIMIT = 24;
-const recentHashes = new Uint32Array(4);
-let hashIdx = 0;
-let stagnantFrames = 0;
-const NEIGHBOR_OFFSETS = [
-  [-1, -1], [0, -1], [1, -1],
-  [-1, 0], [1, 0],
-  [-1, 1], [0, 1], [1, 1],
+const SEED_PATTERNS = [
+  "rPentomino",
+  "piHeptomino",
+  "bHeptomino",
+  "acorn",
+  "thunderbird",
 ];
 
-function resetStagnation() {
-  recentHashes.fill(0);
-  hashIdx = 0;
-  stagnantFrames = 0;
+const CLICK_PATTERNS = ["piHeptomino", "rPentomino", "glider", "bHeptomino"];
+
+const CELL_SIZE = 10;
+const STEPS_PER_SEC = 8;
+const BIRTH_FADE = 1;
+const PREWARM_STEPS = 300;
+const PREWARM_PER_FRAME = 30;
+const ASH_WINDOW = 10;
+const ASH_LIMIT = 8;
+const USER_LIFE = { full: 7, fade: 4 };
+const EDGE_FADE_CELLS = 3;
+const SECTOR_SIZE = 14;
+const SPAWN_WEIGHT = 0.045;
+const SPAWN_CHANCE = 0.06;
+const SPAWN_EVERY_GENS = 14;
+const BRUSH = { radius: 2.4, spacing: 3, density: 0.4 };
+const DRAG_THRESHOLD = 4;
+const HOVER = { radius: 2, rate: 30, burst: 10 };
+const HOVER_RESET_MS = 700;
+const ALPHA_BUCKETS = 32;
+const SEED = 790622;
+
+const SHADE_COUNT = 4;
+
+const ASH_LUT = new Float32Array(256);
+for (let i = 0; i < 256; i++) {
+  ASH_LUT[i] = ashFade(i);
 }
 
-function injectNeighborPixel(buf, w, h, aliveCount) {
-  let target = Math.floor(Math.random() * aliveCount);
-  let lx = -1;
-  let ly = -1;
-  for (let y = 0; y < h && lx === -1; y++) {
-    const row = y * w;
-    for (let x = 0; x < w; x++) {
-      if (buf[row + x]) {
-        if (target-- === 0) {
-          lx = x;
-          ly = y;
-          break;
+function smoothstep(x) {
+  const t = Math.max(0, Math.min(1, x));
+  return t * t * (3 - 2 * t);
+}
+
+function ashFade(d) {
+  return 1 - smoothstep(Math.min(1, d / ASH_LIMIT));
+}
+
+function userLifeAlpha(age) {
+  return 1 - smoothstep((age - USER_LIFE.full) / USER_LIFE.fade);
+}
+
+function patternSize(name) {
+  const rows = PATTERNS[name];
+  return { w: rows[0].length, h: rows.length };
+}
+
+function hash2(a, b) {
+  let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+function createRng(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 1831565813) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+class LifeField {
+  constructor(cols, rows) {
+    this.cols = cols;
+    this.rows = rows;
+    this.generation = 0;
+    this.newbornMade = 0;
+    const len = cols * rows;
+
+    this.cells = new Uint8Array(len);
+    this.prev = new Uint8Array(len);
+    this.next = new Uint8Array(len);
+    this.shade = new Uint8Array(len);
+    this.history = new Uint16Array(len);
+    this.ash = new Uint8Array(len);
+    this.made = new Float32Array(len);
+    this.rowPop = new Int32Array(rows);
+    this.nextPop = new Int32Array(rows);
+    this.quietFor = new Uint16Array(rows);
+    this.colSum = new Uint8Array(cols + 2);
+  }
+
+  resizeRows(nextRows) {
+    if (nextRows === this.rows) return;
+    const len = this.cols * nextRows;
+    const copy = (arr) => {
+      const out = new arr.constructor(len);
+      out.set(arr.subarray(0, Math.min(arr.length, len)));
+      return out;
+    };
+
+    this.cells = copy(this.cells);
+    this.prev = copy(this.prev);
+    this.next = new Uint8Array(len);
+    this.shade = copy(this.shade);
+    this.history = copy(this.history);
+    this.ash = copy(this.ash);
+    this.made = copy(this.made);
+    this.rows = nextRows;
+    this.rowPop = new Int32Array(nextRows);
+    this.nextPop = new Int32Array(nextRows);
+    this.quietFor = new Uint16Array(nextRows);
+    this.countRows();
+  }
+
+  countRows() {
+    const { cols, rows, cells, rowPop } = this;
+    for (let y = 0; y < rows; y++) {
+      let pop = 0;
+      const start = y * cols;
+      for (let x = start; x < start + cols; x++) {
+        pop += cells[x];
+      }
+      rowPop[y] = pop;
+    }
+  }
+
+  isEdge(x, y) {
+    return x < 0 || y < 0 || x >= this.cols || y >= this.rows;
+  }
+
+  set(x, y, shade, madeTime = 0) {
+    if (this.isEdge(x, y)) return false;
+    const idx = y * this.cols + x;
+    if (this.cells[idx]) return false;
+
+    this.cells[idx] = 1;
+    this.shade[idx] = shade;
+    this.made[idx] = madeTime;
+    this.history[idx] |= 1;
+    this.ash[idx] = 0;
+    this.rowPop[y]++;
+    return true;
+  }
+
+  stamp(name, originX, originY, shade, orientation = 0, madeTime = 0) {
+    const pattern = PATTERNS[name];
+    const h = pattern.length;
+    const w = pattern[0].length;
+    for (let py = 0; py < h; py++) {
+      for (let px = 0; px < w; px++) {
+        if (pattern[py][px] !== "O") continue;
+        let dx = orientation & 1 ? w - 1 - px : px;
+        let dy = orientation & 2 ? h - 1 - py : py;
+        if (orientation & 4) {
+          [dx, dy] = [dy, dx];
+        }
+        this.set(originX + dx, originY + dy, shade, madeTime);
+      }
+    }
+  }
+
+  isClear(x, y, w, h, pad) {
+    for (let gy = y - pad; gy < y + h + pad; gy++) {
+      for (let gx = x - pad; gx < x + w + pad; gx++) {
+        if (this.isEdge(gx, gy)) return false;
+        if (this.cells[gy * this.cols + gx]) return false;
+      }
+    }
+    return true;
+  }
+
+  parentShade(x, y) {
+    const { cols, rows, cells, shade, made } = this;
+    let a = -1;
+    let b = -1;
+    let c = -1;
+    let userCount = 0;
+    let latestMade = 0;
+
+    for (let dy = -1; dy <= 1; dy++) {
+      const ny = y + dy;
+      if (ny < 0 || ny >= rows) continue;
+      for (let dx = -1; dx <= 1; dx++) {
+        if (dx === 0 && dy === 0) continue;
+        const nx = x + dx;
+        if (nx < 0 || nx >= cols) continue;
+        const idx = ny * cols + nx;
+        if (!cells[idx]) continue;
+
+        const s = shade[idx];
+        if (a < 0) a = s;
+        else if (b < 0) b = s;
+        else c = s;
+
+        if (made[idx]) {
+          userCount++;
+          if (made[idx] > latestMade) latestMade = made[idx];
         }
       }
     }
+
+    this.newbornMade = userCount >= 2 ? latestMade : 0;
+    if (a === b || a === c) return a;
+    if (b === c) return b;
+    return 6 - a - b - c;
   }
-  if (lx === -1) return;
 
-  const start = randInt(0, 7);
-  for (let k = 0; k < 8; k++) {
-    const [dx, dy] = NEIGHBOR_OFFSETS[(start + k) & 7];
-    const nx = lx + dx;
-    const ny = ly + dy;
-    if (nx >= 0 && nx < w && ny >= 0 && ny < h && buf[ny * w + nx] === 0) {
-      buf[ny * w + nx] = 1;
-      return;
-    }
-  }
-}
+  step(nowSec = 0) {
+    const {
+      cols,
+      rows,
+      cells,
+      next,
+      shade,
+      made,
+      history,
+      ash,
+      rowPop,
+      quietFor,
+      colSum,
+    } = this;
+    const nextPop = this.nextPop;
 
-const LIFE_SEEDS = {
-  acorn: [
-    [1, 0], [3, 1], [0, 2], [1, 2], [4, 2], [5, 2], [6, 2],
-  ],
-  pentomino: [[1, 0], [2, 0], [0, 1], [1, 1], [1, 2]],
-  diehard: [
-    [6, 0], [0, 1], [1, 1], [1, 2], [5, 2], [6, 2], [7, 2],
-  ],
-  glider: [
-    [1, 0], [2, 1], [0, 2], [1, 2], [2, 2],
-  ],
-};
-const SEED_LIST = Object.values(LIFE_SEEDS);
+    for (let y = 0; y < rows; y++) {
+      const rowOffset = y * cols;
+      const isQuiet =
+        !rowPop[y] &&
+        (y === 0 || !rowPop[y - 1]) &&
+        (y === rows - 1 || !rowPop[y + 1]);
 
-function randInt(min, max) {
-  return min + Math.floor(Math.random() * (max - min + 1));
-}
-
-function transformPattern(pattern) {
-  const rot = randInt(0, 3);
-  const flip = Math.random() < 0.5;
-  return pattern.map(([dx, dy]) => {
-    let x = flip ? -dx : dx;
-    let y = dy;
-    for (let r = 0; r < rot; r++) {
-      const nx = -y;
-      const ny = x;
-      x = nx;
-      y = ny;
-    }
-    return [x, y];
-  });
-}
-
-function placePattern(buf, pattern, originX, originY, w, h) {
-  for (const [px, py] of pattern) {
-    set(1, originX + px, originY + py, w, h, buf);
-  }
-}
-
-function placeRandomSeed(buf, cx, cy, w, h) {
-  const pattern = transformPattern(
-    SEED_LIST[Math.floor(Math.random() * SEED_LIST.length)],
-  );
-  const x = Math.max(4, Math.min(w - 5, cx));
-  const y = Math.max(4, Math.min(h - 5, cy));
-  placePattern(buf, pattern, x, y, w, h);
-}
-
-function seedComposition(buf, w, h) {
-  buf.fill(0);
-  const centerX = Math.floor(w * 0.56) + randInt(-5, 5);
-  const centerY = Math.floor(h * 0.46) + randInt(-5, 5);
-  const rx = Math.max(10, Math.floor(w * 0.14));
-  const ry = Math.max(10, Math.floor(h * 0.18));
-  const baseAngle = Math.random() * Math.PI * 2;
-
-  // Place 6 randomly chosen and oriented seeds around the island center
-  // with slight angular/radial jitter so they stay balanced and lively.
-  for (let i = 0; i < 6; i++) {
-    const angle = baseAngle + (i / 6) * Math.PI * 2 + (Math.random() - 0.5) * 0.45;
-    const radiusScale = 0.75 + Math.random() * 0.5;
-    const x = centerX + Math.round(Math.cos(angle) * rx * radiusScale);
-    const y = centerY + Math.round(Math.sin(angle) * ry * radiusScale);
-    placeRandomSeed(buf, x, y, w, h);
-  }
-}
-
-function attachKonamiListener() {
-  if (easterEgg.listenerAttached || typeof window === "undefined") return;
-
-  window.addEventListener("keydown", (event) => {
-    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-    if (key === KONAMI_CODE[easterEgg.keyIndex]) {
-      easterEgg.keyIndex++;
-      if (easterEgg.keyIndex === KONAMI_CODE.length) {
-        easterEgg.pending = true;
-        easterEgg.keyIndex = 0;
-      }
-      return;
-    }
-    easterEgg.keyIndex = key === KONAMI_CODE[0] ? 1 : 0;
-  });
-
-  easterEgg.listenerAttached = true;
-}
-
-function shuffle(items) {
-  for (let i = items.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    const tmp = items[i];
-    items[i] = items[j];
-    items[j] = tmp;
-  }
-}
-
-function collectAliveCells(buf, w, h) {
-  const points = [];
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      if (buf[y * w + x]) points.push({ x, y });
-    }
-  }
-  return points;
-}
-
-function getLineWidth(text, spacing, spaceWidth) {
-  let width = 0;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i].toUpperCase();
-    const glyph = GLYPHS[ch] || GLYPHS[" "];
-    width += ch === " " ? spaceWidth : glyph[0].length;
-    if (i < text.length - 1) width += spacing;
-  }
-  return width;
-}
-
-function writeTextTargets(text, w, yOffset, spacing, spaceWidth) {
-  const targets = [];
-  const lineWidth = getLineWidth(text, spacing, spaceWidth);
-  let cursorX = Math.max(0, Math.floor((w - lineWidth) / 2));
-
-  for (const ch of text.toUpperCase()) {
-    const glyph = GLYPHS[ch] || GLYPHS[" "];
-    if (ch === " ") {
-      cursorX += spaceWidth + spacing;
-      continue;
-    }
-
-    for (let gy = 0; gy < glyph.length; gy++) {
-      for (let gx = 0; gx < glyph[gy].length; gx++) {
-        if (glyph[gy][gx] === "1") {
-          targets.push({ x: cursorX + gx, y: yOffset + gy });
+      if (isQuiet) {
+        nextPop[y] = 0;
+        if (quietFor[y] > 40) continue;
+        quietFor[y]++;
+        next.fill(0, rowOffset, rowOffset + cols);
+        for (let idx = rowOffset; idx < rowOffset + cols; idx++) {
+          if (history[idx]) history[idx] <<= 1;
         }
-      }
-    }
-    cursorX += glyph[0].length + spacing;
-  }
-
-  return targets;
-}
-
-function buildTextTargets(w, h) {
-  let lines = ["TOUCH GRASS"];
-  let spacing = 1;
-  let spaceWidth = 2;
-
-  let maxWidth = getLineWidth(lines[0], spacing, spaceWidth);
-  if (maxWidth > w - 2) {
-    lines = ["TOUCH", "GRASS"];
-    spacing = 0;
-    spaceWidth = 1;
-    maxWidth = Math.max(
-      getLineWidth(lines[0], spacing, spaceWidth),
-      getLineWidth(lines[1], spacing, spaceWidth),
-    );
-  }
-
-  const lineHeight = 5;
-  const lineGap = lines.length > 1 ? 2 : 0;
-  const totalHeight = lineHeight * lines.length + lineGap;
-  const startY = Math.max(0, Math.floor((h - totalHeight) / 2));
-
-  const targets = [];
-  for (let i = 0; i < lines.length; i++) {
-    const y = startY + i * (lineHeight + lineGap);
-    const lineTargets = writeTextTargets(lines[i], w, y, spacing, spaceWidth);
-    for (const point of lineTargets) {
-      if (point.x >= 0 && point.x < w && point.y >= 0 && point.y < h) {
-        targets.push(point);
-      }
-    }
-  }
-
-  if (maxWidth <= 0 || targets.length === 0) {
-    return [{ x: Math.floor(w / 2), y: Math.floor(h / 2) }];
-  }
-  return targets;
-}
-
-function prepareEasterEgg(prev, context, w, h) {
-  const targets = buildTextTargets(w, h);
-  const alive = collectAliveCells(prev, w, h);
-  const particles =
-    alive.length > 0 ? alive : [{ x: Math.floor(w / 2), y: Math.floor(h / 2) }];
-
-  shuffle(particles);
-  shuffle(targets);
-
-  const MAX_PARTICLES = 4000;
-  const capped = particles.slice(0, MAX_PARTICLES);
-  easterEgg.particles = capped.map((source, i) => ({
-    source,
-    target: targets[i % targets.length],
-  }));
-  easterEgg.startTime = context.time;
-  easterEgg.sizeKey = `${w}x${h}`;
-  easterEgg.active = true;
-}
-
-function stampBrush(buf, cx, cy, radius, w, h, chance = 0.5) {
-  for (let y = cy - radius; y <= cy + radius; y++) {
-    for (let x = cx - radius; x <= cx + radius; x++) {
-      if (Math.random() < chance) {
-        set(1, x, y, w, h, buf);
-      }
-    }
-  }
-}
-
-export function pre(context, cursor, buffer) {
-  attachKonamiListener();
-
-  // Init or Resize
-  if (cols != context.cols || rows != context.rows) {
-    cols = context.cols;
-    rows = context.rows;
-    const len = context.cols * context.rows * 2;
-
-    data[0] = new Uint8Array(len);
-    data[1] = new Uint8Array(len);
-
-    seedComposition(data[0], context.cols, context.rows * 2);
-    data[1].set(data[0]);
-    resetStagnation();
-  }
-
-  const prev = data[context.frame % 2];
-  const curr = data[(context.frame + 1) % 2];
-  const w = cols;
-  const h = rows * 2;
-
-  if (easterEgg.pending) {
-    easterEgg.pending = false;
-    prepareEasterEgg(prev, context, w, h);
-  }
-
-  if (easterEgg.active) {
-    const sizeKey = `${w}x${h}`;
-    if (sizeKey !== easterEgg.sizeKey) {
-      prepareEasterEgg(prev, context, w, h);
-    }
-
-    const elapsed = context.time - easterEgg.startTime;
-    const totalDuration = EASTER_EGG_MOVE_MS + EASTER_EGG_HOLD_MS;
-    if (elapsed >= totalDuration) {
-      easterEgg.active = false;
-      prev.set(curr);
-      resetStagnation();
-    } else {
-      curr.fill(0);
-      const t = Math.min(1, elapsed / EASTER_EGG_MOVE_MS);
-      const ease = 1 - Math.pow(1 - t, 3);
-
-      for (const particle of easterEgg.particles) {
-        const x = Math.round(
-          particle.source.x + (particle.target.x - particle.source.x) * ease,
-        );
-        const y = Math.round(
-          particle.source.y + (particle.target.y - particle.source.y) * ease,
-        );
-        set(1, x, y, w, h, curr);
+        continue;
       }
 
-      activeGrid = curr;
-      return;
-    }
-  }
+      quietFor[y] = 0;
+      let pop = 0;
+      const prevRow = y > 0 ? rowOffset - cols : -1;
+      const nextRow = y < rows - 1 ? rowOffset + cols : -1;
 
-  // Begin another generation before the pattern disperses across the hero.
-  // The overlap makes the loop feel reproductive rather than like a hard cut.
-  if (context.frame > 0 && context.frame % 260 === 0) {
-    const originX = Math.floor(w * 0.58) + randInt(-10, 10);
-    const originY = Math.floor(h * 0.48) + randInt(-10, 10);
-    placeRandomSeed(prev, originX, originY, w, h);
-    placeRandomSeed(prev, originX + randInt(6, 12), originY + randInt(-4, 6), w, h);
-  }
-
-  // --- MOUSE INTERACTION ---
-  // Hover creates a subtle trail, click-drag creates a stronger burst.
-  const cx = Math.floor(cursor.x);
-  const cy = Math.floor(cursor.y * 2);
-  const px = Math.floor(cursor.p.x);
-  const py = Math.floor(cursor.p.y * 2);
-
-  const moved = cx !== px || cy !== py;
-  if (moved) {
-    const dx = cx - px;
-    const dy = cy - py;
-    const steps = Math.max(Math.abs(dx), Math.abs(dy), 1);
-
-    for (let i = 0; i <= steps; i++) {
-      const tStep = i / steps;
-      const mx = Math.floor(px + dx * tStep);
-      const my = Math.floor(py + dy * tStep);
-      stampBrush(prev, mx, my, 1, w, h, 0.3);
-    }
-  }
-
-  if (cursor.pressed) {
-    stampBrush(prev, cx, cy, 3, w, h, 0.7);
-  }
-  if (moved || cursor.pressed) {
-    resetStagnation();
-  }
-
-  // --- SIMULATION LOOP ---
-  let aliveCount = 0;
-  let hash = 2166136261;
-
-  // Fast direct-indexing pass for interior cells (avoids 9 bounds-checked calls/cell)
-  for (let y = 1; y < h - 1; y++) {
-    const row = y * w;
-    for (let x = 1; x < w - 1; x++) {
-      const idx = row + x;
-      const neighbors =
-        prev[idx - w - 1] + prev[idx - w] + prev[idx - w + 1] +
-        prev[idx - 1]                     + prev[idx + 1] +
-        prev[idx + w - 1] + prev[idx + w] + prev[idx + w + 1];
-      const next = prev[idx]
-        ? neighbors === 2 || neighbors === 3 ? 1 : 0
-        : neighbors === 3 ? 1 : 0;
-      curr[idx] = next;
-      if (next) {
-        aliveCount++;
-        hash = Math.imul(hash ^ idx, 16777619);
+      for (let x = 0; x < cols; x++) {
+        colSum[x + 1] =
+          cells[rowOffset + x] +
+          (prevRow >= 0 ? cells[prevRow + x] : 0) +
+          (nextRow >= 0 ? cells[nextRow + x] : 0);
       }
-    }
-  }
 
-  // Exact dead-edge boundary pass for the 1-cell border ring
-  for (let x = 0; x < w; x++) {
-    for (const y of h > 1 ? [0, h - 1] : [0]) {
-      const neighbors =
-        get(x - 1, y - 1, w, h, prev) +
-        get(x, y - 1, w, h, prev) +
-        get(x + 1, y - 1, w, h, prev) +
-        get(x - 1, y, w, h, prev) +
-        get(x + 1, y, w, h, prev) +
-        get(x - 1, y + 1, w, h, prev) +
-        get(x, y + 1, w, h, prev) +
-        get(x + 1, y + 1, w, h, prev);
-      const idx = y * w + x;
-      const next = prev[idx]
-        ? neighbors === 2 || neighbors === 3 ? 1 : 0
-        : neighbors === 3 ? 1 : 0;
-      curr[idx] = next;
-      if (next) {
-        aliveCount++;
-        hash = Math.imul(hash ^ idx, 16777619);
+      for (let x = 0; x < cols; x++) {
+        const idx = rowOffset + x;
+        const alive = cells[idx];
+        const neighbors = colSum[x] + colSum[x + 1] + colSum[x + 2] - alive;
+        let nextAlive = neighbors === 3 || (neighbors === 2 && alive === 1) ? 1 : 0;
+
+        if (!nextAlive && !alive) {
+          if (history[idx]) history[idx] <<= 1;
+          next[idx] = 0;
+          continue;
+        }
+
+        if (nextAlive && !alive) {
+          shade[idx] = this.parentShade(x, y);
+          made[idx] = this.newbornMade;
+        }
+
+        if (made[idx]) {
+          const age = nowSec - made[idx];
+          const life = userLifeAlpha(age);
+          if (
+            nextAlive &&
+            age > USER_LIFE.full &&
+            hash2(idx, this.generation) < 0.4 * Math.sqrt(1 - life) + (life <= 0 ? 1 : 0)
+          ) {
+            nextAlive = 0;
+          }
+        }
+
+        const hist = ((history[idx] << 1) | nextAlive) & 0xffff;
+        history[idx] = hist;
+        const repeating =
+          ((hist ^ (hist >> 3)) & ((1 << (ASH_WINDOW - 3)) - 1)) === 0 ||
+          ((hist ^ (hist >> 4)) & ((1 << (ASH_WINDOW - 4)) - 1)) === 0;
+
+        ash[idx] = repeating ? Math.min(255, ash[idx] + 1) : 0;
+        if (nextAlive && ash[idx] >= ASH_LIMIT) {
+          nextAlive = 0;
+        }
+
+        next[idx] = nextAlive;
+        pop += nextAlive;
       }
+
+      nextPop[y] = pop;
     }
-  }
-  for (let y = 1; y < h - 1; y++) {
-    for (const x of w > 1 ? [0, w - 1] : [0]) {
-      const neighbors =
-        get(x - 1, y - 1, w, h, prev) +
-        get(x, y - 1, w, h, prev) +
-        get(x + 1, y - 1, w, h, prev) +
-        get(x - 1, y, w, h, prev) +
-        get(x + 1, y, w, h, prev) +
-        get(x - 1, y + 1, w, h, prev) +
-        get(x, y + 1, w, h, prev) +
-        get(x + 1, y + 1, w, h, prev);
-      const idx = y * w + x;
-      const next = prev[idx]
-        ? neighbors === 2 || neighbors === 3 ? 1 : 0
-        : neighbors === 3 ? 1 : 0;
-      curr[idx] = next;
-      if (next) {
-        aliveCount++;
-        hash = Math.imul(hash ^ idx, 16777619);
-      }
-    }
+
+    this.nextPop = rowPop;
+    this.rowPop = nextPop;
+
+    const oldPrev = this.prev;
+    this.prev = this.cells;
+    this.cells = this.next;
+    this.next = oldPrev;
+    this.generation++;
   }
 
-  // Gently nudge stagnant states (still lifes, short oscillators, or empty)
-  hash >>>= 0;
-  const isRepeating =
-    hash === recentHashes[0] ||
-    hash === recentHashes[1] ||
-    hash === recentHashes[2] ||
-    hash === recentHashes[3];
-  recentHashes[hashIdx] = hash;
-  hashIdx = (hashIdx + 1) & 3;
-
-  if (isRepeating) {
-    stagnantFrames++;
-    if (stagnantFrames >= STAGNANT_FRAME_LIMIT) {
-      if (aliveCount === 0) {
-        placeRandomSeed(
-          curr,
-          Math.floor(w * 0.56) + randInt(-6, 6),
-          Math.floor(h * 0.46) + randInt(-6, 6),
-          w,
-          h,
-        );
+  expire(nowSec) {
+    const { cells, prev, made, rowPop, cols } = this;
+    let remaining = 0;
+    for (let i = 0; i < cells.length; i++) {
+      if (!made[i] || !cells[i]) continue;
+      if (userLifeAlpha(nowSec - made[i]) > 0) {
+        remaining++;
       } else {
-        injectNeighborPixel(curr, w, h, aliveCount);
+        cells[i] = 0;
+        prev[i] = 0;
+        made[i] = 0;
+        rowPop[Math.floor(i / cols)]--;
       }
-      resetStagnation();
     }
-  } else {
-    stagnantFrames = 0;
+    return remaining;
   }
-
-  activeGrid = curr;
 }
 
-export function main(coord) {
-  const idx = coord.x + coord.y * 2 * cols;
-  return BLOCK_CHARS[(activeGrid[idx] << 1) | activeGrid[idx + cols]];
+export function initGOL(container) {
+  if (!container) return { destroy() {} };
+
+  let canvas = container.querySelector("canvas");
+  if (!canvas) {
+    canvas = document.createElement("canvas");
+    canvas.className = "gol-canvas";
+    canvas.setAttribute("aria-hidden", "true");
+    container.appendChild(canvas);
+  }
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return { destroy() {} };
+
+  const reducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
+
+  let rng = createRng(SEED);
+  let field = null;
+  let edgeFade = new Float32Array(0);
+  let pixelSize = 1;
+  let cellCss = CELL_SIZE;
+  let prewarmLeft = 0;
+  let shadeCursor = 0;
+  let rafId = 0;
+  let lastTime = 0;
+  let phase = 0;
+  let needsRender = true;
+  let fgColor = "#111111";
+
+  const buckets = Array.from(
+    { length: ALPHA_BUCKETS },
+    () => new Int32Array(64),
+  );
+  const bucketCounts = new Int32Array(ALPHA_BUCKETS);
+
+  function readThemeColor() {
+    const sample =
+      document.querySelector(".content-row p, .content-row h1") || container;
+    const nextColor =
+      getComputedStyle(sample).color ||
+      getComputedStyle(container).color ||
+      getComputedStyle(document.documentElement)
+        .getPropertyValue("--foreground")
+        .trim() ||
+      "#111111";
+    if (nextColor !== fgColor) {
+      fgColor = nextColor;
+      needsRender = true;
+    }
+  }
+
+  function nextShade() {
+    const value = (shadeCursor + (rng() < 0.3 ? 1 : 0)) % SHADE_COUNT;
+    shadeCursor = value + 1;
+    return value;
+  }
+
+  function buildEdgeFade(cols, rows) {
+    edgeFade = new Float32Array(cols * rows);
+    for (let y = 0; y < rows; y++) {
+      const distY = Math.min(y + 1, rows - y);
+      for (let x = 0; x < cols; x++) {
+        const distX = Math.min(x + 1, cols - x);
+        const dist = Math.min(distX, distY);
+        edgeFade[y * cols + x] = smoothstep(dist / EDGE_FADE_CELLS);
+      }
+    }
+  }
+
+  function findOpenSpot(x0, y0, x1, y1, w, h) {
+    const maxW = Math.max(1, x1 - x0 - w);
+    const maxH = Math.max(1, y1 - y0 - h);
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const sx = x0 + Math.floor(rng() * maxW);
+      const sy = y0 + Math.floor(rng() * maxH);
+      if (field.isClear(sx, sy, w, h, 2)) {
+        return { x: sx, y: sy };
+      }
+    }
+    return null;
+  }
+
+  function spawnSparse(chance) {
+    if (!field) return;
+    const { cols, rows } = field;
+    const sectorCols = Math.ceil(cols / SECTOR_SIZE);
+    const sectorRows = Math.ceil(rows / SECTOR_SIZE);
+    const counts = new Uint16Array(sectorCols * sectorRows);
+
+    for (let y = 0; y < rows; y++) {
+      if (!field.rowPop[y]) continue;
+      const sy = Math.floor(y / SECTOR_SIZE) * sectorCols;
+      const rowOffset = y * cols;
+      for (let x = 0; x < cols; x++) {
+        if (field.cells[rowOffset + x]) {
+          counts[sy + Math.floor(x / SECTOR_SIZE)]++;
+        }
+      }
+    }
+
+    for (let sy = 0; sy < sectorRows; sy++) {
+      const y0 = sy * SECTOR_SIZE;
+      const y1 = Math.min(rows, y0 + SECTOR_SIZE);
+      for (let sx = 0; sx < sectorCols; sx++) {
+        const x0 = sx * SECTOR_SIZE;
+        const x1 = Math.min(cols, x0 + SECTOR_SIZE);
+        const area = (x1 - x0) * (y1 - y0);
+        const target = area * SPAWN_WEIGHT;
+        if (target < 3) continue;
+        if (counts[sy * sectorCols + sx] > target * 0.5 || rng() > chance) {
+          continue;
+        }
+
+        if (rng() < 0.85) {
+          const name = SEED_PATTERNS[Math.floor(rng() * SEED_PATTERNS.length)];
+          const orient = Math.floor(rng() * 8);
+          const { w, h } = patternSize(name);
+          const spot = findOpenSpot(
+            x0,
+            y0,
+            x1,
+            y1,
+            orient & 4 ? h : w,
+            orient & 4 ? w : h,
+          );
+          if (spot) {
+            field.stamp(name, spot.x, spot.y, nextShade(), orient);
+          }
+        } else {
+          const spot = findOpenSpot(x0, y0, x1, y1, 5, 5);
+          if (!spot) continue;
+          const shade = nextShade();
+          for (let dy = 0; dy < 5; dy++) {
+            for (let dx = 0; dx < 5; dx++) {
+              if (rng() < 0.4) {
+                field.set(spot.x + dx, spot.y + dy, shade);
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  function resize() {
+    const rect = container.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) {
+      return;
+    }
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const nextPixelSize = Math.max(1, Math.round(CELL_SIZE * dpr));
+    const nextCellCss = nextPixelSize / dpr;
+    const cols = Math.max(1, Math.floor(rect.width / nextCellCss));
+    const rows = Math.max(1, Math.floor(rect.height / nextCellCss));
+
+    if (!field || field.cols !== cols || nextPixelSize !== pixelSize) {
+      field = new LifeField(cols, rows);
+      rng = createRng(SEED);
+      prewarmLeft = PREWARM_STEPS;
+      phase = 0;
+      buildEdgeFade(cols, rows);
+      spawnSparse(1);
+    } else if (field.rows !== rows) {
+      field.resizeRows(rows);
+      buildEdgeFade(cols, rows);
+    }
+
+    pixelSize = nextPixelSize;
+    cellCss = nextCellCss;
+
+    const widthPx = cols * pixelSize;
+    const heightPx = rows * pixelSize;
+    if (canvas.width !== widthPx || canvas.height !== heightPx) {
+      canvas.width = widthPx;
+      canvas.height = heightPx;
+      canvas.style.width = `${widthPx / dpr}px`;
+      canvas.style.height = `${heightPx / dpr}px`;
+    }
+
+    needsRender = true;
+    schedule();
+  }
+
+  function pushCell(idx, alpha) {
+    const bucket = Math.round(alpha * edgeFade[idx] * (ALPHA_BUCKETS - 1));
+    if (bucket <= 0) return;
+
+    let list = buckets[bucket];
+    const count = bucketCounts[bucket];
+    if (count === list.length) {
+      const grown = new Int32Array(count * 2);
+      grown.set(list);
+      buckets[bucket] = list = grown;
+    }
+    list[count] = idx;
+    bucketCounts[bucket] = count + 1;
+  }
+
+  function render(blend) {
+    if (!field || !canvas.width || !canvas.height) return;
+
+    const { cols, rows, cells, prev, ash, made } = field;
+    const birthAlpha = smoothstep(blend / BIRTH_FADE);
+    const deathAlpha = 1 - birthAlpha;
+    const nowSec = performance.now() / 1000;
+
+    bucketCounts.fill(0);
+
+    for (let y = 0; y < rows; y++) {
+      if (
+        !field.rowPop[y] &&
+        (y === 0 || !field.rowPop[y - 1]) &&
+        (y === rows - 1 || !field.rowPop[y + 1])
+      ) {
+        let hasPrev = false;
+        const start = y * cols;
+        for (let idx = start; idx < start + cols; idx++) {
+          if (prev[idx]) {
+            hasPrev = true;
+            break;
+          }
+        }
+        if (!hasPrev) continue;
+      }
+
+      const start = y * cols;
+      for (let idx = start; idx < start + cols; idx++) {
+        const alive = cells[idx];
+        const wasAlive = prev[idx];
+        if (!alive && !wasAlive) continue;
+
+        if (alive && wasAlive) {
+          const ashLevel = ash[idx];
+          const nextAsh = ashLevel < 255 ? ashLevel + 1 : ashLevel;
+          const baseAlpha = ASH_LUT[ashLevel] + (ASH_LUT[nextAsh] - ASH_LUT[ashLevel]) * blend;
+          const alpha = made[idx] ? baseAlpha * userLifeAlpha(nowSec - made[idx]) : baseAlpha;
+          pushCell(idx, alpha);
+        } else if (alive) {
+          const alpha = made[idx] ? birthAlpha * userLifeAlpha(nowSec - made[idx]) : birthAlpha;
+          pushCell(idx, alpha);
+        } else {
+          // Symmetric single-step cross-fade prevents brightness dips / strobing
+          const prevAsh = ash[idx] > 0 ? ASH_LUT[ash[idx] - 1] : 1;
+          const alpha = made[idx]
+            ? prevAsh * deathAlpha * userLifeAlpha(nowSec - made[idx])
+            : prevAsh * deathAlpha;
+          pushCell(idx, alpha);
+        }
+      }
+    }
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = fgColor;
+
+    for (let b = 1; b < ALPHA_BUCKETS; b++) {
+      const count = bucketCounts[b];
+      if (!count) continue;
+      const list = buckets[b];
+      ctx.globalAlpha = b / (ALPHA_BUCKETS - 1);
+      ctx.beginPath();
+      for (let i = 0; i < count; i++) {
+        const idx = list[i];
+        ctx.rect((idx % cols) * pixelSize, Math.floor(idx / cols) * pixelSize, pixelSize, pixelSize);
+      }
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function tick(time) {
+    rafId = 0;
+    if (!field) return;
+
+    if (prewarmLeft > 0) {
+      const batch = Math.min(prewarmLeft, PREWARM_PER_FRAME);
+      for (let i = 0; i < batch; i++) {
+        field.step();
+        if (field.generation % 4 === 0) spawnSparse(SPAWN_CHANCE);
+      }
+      prewarmLeft -= batch;
+      if (prewarmLeft === 0) {
+        render(1);
+        canvas.dataset.ready = "";
+      }
+      rafId = requestAnimationFrame(tick);
+      return;
+    }
+
+    if (reducedMotion || document.hidden) {
+      const activeUser = field.expire(performance.now() / 1000);
+      if (needsRender || activeUser) render(1);
+      needsRender = false;
+      if (activeUser && !document.hidden) {
+        rafId = requestAnimationFrame(tick);
+      }
+      return;
+    }
+
+    const dt = Math.min(0.1, (time - (lastTime || time)) / 1000);
+    lastTime = time;
+    phase += dt * STEPS_PER_SEC;
+
+    if (phase >= 1) {
+      readThemeColor();
+      field.step(performance.now() / 1000);
+      if (field.generation % SPAWN_EVERY_GENS === 0) spawnSparse(SPAWN_CHANCE);
+      phase = Math.min(phase - 1, 0.5);
+    }
+
+    render(phase);
+    needsRender = false;
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function schedule() {
+    needsRender = true;
+    if (!rafId) {
+      lastTime = 0;
+      rafId = requestAnimationFrame(tick);
+    }
+  }
+
+  // Pointer interaction (hover trail, click/tap pattern stamp, click-drag brush)
+  let activePointerId = -1;
+  let dragShade = 0;
+  let dragTime = 0;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let dragDist = 0;
+  let lastCellX = 0;
+  let lastCellY = 0;
+  let strokeCount = 0;
+  let clickIndex = 0;
+  let touchStart = null;
+  let hoverShade = 0;
+  let hoverTime = 0;
+  let hoverLastStamp = 0;
+  let hoverX = -1;
+  let hoverY = -1;
+  let hoverBurst = HOVER.burst;
+
+  function toCell(event) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: Math.floor((event.clientX - rect.left) / cellCss),
+      y: Math.floor((event.clientY - rect.top) / cellCss),
+    };
+  }
+
+  function inBounds(x, y) {
+    return field && x >= 0 && y >= 0 && x < field.cols && y < field.rows;
+  }
+
+  function paintCell(x, y, shadeIdx, madeTime) {
+    if (!inBounds(x, y)) return;
+    const idx = y * field.cols + x;
+    if (field.set(x, y, shadeIdx, madeTime)) {
+      field.prev[idx] = 1;
+    }
+  }
+
+  function stampBrush(cx, cy) {
+    const r = Math.ceil(BRUSH.radius);
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        if (dx * dx + dy * dy > BRUSH.radius * BRUSH.radius) continue;
+        if (rng() <= BRUSH.density) {
+          paintCell(cx + dx, cy + dy, dragShade, dragTime);
+        }
+      }
+    }
+  }
+
+  function stampClickPattern(cx, cy) {
+    const name = CLICK_PATTERNS[clickIndex++ % CLICK_PATTERNS.length];
+    const orient = Math.floor(rng() * 8);
+    const { w, h } = patternSize(name);
+    const pw = orient & 4 ? h : w;
+    const ph = orient & 4 ? w : h;
+    const originX = cx - (pw >> 1);
+    const originY = cy - (ph >> 1);
+
+    field.stamp(name, originX, originY, nextShade(), orient, performance.now() / 1000);
+    if (reducedMotion) render(1);
+    schedule();
+  }
+
+  function handleHover(event, x, y) {
+    if (reducedMotion || !inBounds(x, y)) {
+      hoverX = -1;
+      return;
+    }
+
+    const dt = event.timeStamp - hoverLastStamp;
+    hoverLastStamp = event.timeStamp;
+    if (dt > HOVER_RESET_MS || hoverX < 0) {
+      hoverShade = nextShade();
+      hoverTime = performance.now() / 1000;
+      hoverX = x;
+      hoverY = y;
+    }
+
+    hoverBurst = Math.min(HOVER.burst, hoverBurst + (Math.min(dt, 1000) / 1000) * HOVER.rate);
+    const steps = Math.max(Math.abs(x - hoverX), Math.abs(y - hoverY));
+
+    for (let s = 1; s <= steps; s++) {
+      const mx = Math.round(hoverX + ((x - hoverX) * s) / steps);
+      const my = Math.round(hoverY + ((y - hoverY) * s) / steps);
+      const r = HOVER.radius;
+
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          if (dx * dx + dy * dy > r * r + 1) continue;
+          const nx = mx + dx;
+          const ny = my + dy;
+          if (!inBounds(nx, ny)) continue;
+          const idx = ny * field.cols + nx;
+          if (field.cells[idx]) {
+            field.shade[idx] = hoverShade;
+          }
+        }
+      }
+
+      if (hoverBurst >= 1 && inBounds(mx, my)) {
+        if (field.set(mx, my, hoverShade, hoverTime)) {
+          hoverBurst--;
+        }
+      }
+    }
+
+    hoverX = x;
+    hoverY = y;
+  }
+
+  function onPointerDown(event) {
+    if (!field || prewarmLeft > 0 || event.button !== 0) return;
+    const { x, y } = toCell(event);
+    if (!inBounds(x, y)) return;
+
+    if (event.pointerType === "touch") {
+      touchStart = { x: event.clientX, y: event.clientY, t: event.timeStamp };
+      return;
+    }
+
+    event.preventDefault();
+    getSelection()?.removeAllRanges();
+    container.setPointerCapture(event.pointerId);
+    activePointerId = event.pointerId;
+    dragShade = nextShade();
+    dragTime = performance.now() / 1000;
+    dragStartX = event.clientX;
+    dragStartY = event.clientY;
+    dragDist = 0;
+    lastCellX = x;
+    lastCellY = y;
+    strokeCount = 0;
+  }
+
+  function onPointerMove(event) {
+    if (!field || prewarmLeft > 0) return;
+    const { x, y } = toCell(event);
+
+    if (activePointerId !== event.pointerId) {
+      if (event.pointerType === "mouse") {
+        handleHover(event, x, y);
+      }
+      return;
+    }
+
+    dragDist = Math.max(
+      dragDist,
+      Math.hypot(event.clientX - dragStartX, event.clientY - dragStartY),
+    );
+    if (dragDist < DRAG_THRESHOLD) return;
+
+    const steps = Math.max(Math.abs(x - lastCellX), Math.abs(y - lastCellY));
+    for (let s = 0; s <= steps; s++) {
+      if (strokeCount++ % BRUSH.spacing === 0) {
+        const bx = Math.round(lastCellX + (steps ? ((x - lastCellX) * s) / steps : 0));
+        const by = Math.round(lastCellY + (steps ? ((y - lastCellY) * s) / steps : 0));
+        stampBrush(bx, by);
+      }
+    }
+
+    lastCellX = x;
+    lastCellY = y;
+    if (reducedMotion) render(1);
+    schedule();
+  }
+
+  function onPointerUp(event) {
+    if (touchStart && event.pointerType === "touch") {
+      const isTap =
+        Math.hypot(event.clientX - touchStart.x, event.clientY - touchStart.y) < 10 &&
+        event.timeStamp - touchStart.t < 500;
+      touchStart = null;
+      if (isTap) {
+        const { x, y } = toCell(event);
+        if (inBounds(x, y)) stampClickPattern(x, y);
+      }
+      return;
+    }
+
+    if (activePointerId === event.pointerId) {
+      activePointerId = -1;
+      if (container.hasPointerCapture(event.pointerId)) {
+        container.releasePointerCapture(event.pointerId);
+      }
+      if (dragDist < DRAG_THRESHOLD) {
+        const { x, y } = toCell(event);
+        if (inBounds(x, y)) stampClickPattern(x, y);
+      }
+    }
+  }
+
+  function onPointerLeave() {
+    hoverX = -1;
+  }
+
+  function onVisibilityChange() {
+    schedule();
+  }
+
+  let resizeRaf = 0;
+  function queueResize() {
+    cancelAnimationFrame(resizeRaf);
+    resizeRaf = requestAnimationFrame(resize);
+  }
+
+  const resizeObserver = new ResizeObserver(queueResize);
+  resizeObserver.observe(container);
+
+  const themeObserver = new MutationObserver(() => {
+    readThemeColor();
+    schedule();
+  });
+  themeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: [
+      "data-theme",
+      "data-darkreader-mode",
+      "data-darkreader-scheme",
+      "class",
+      "style",
+    ],
+  });
+  themeObserver.observe(document.head, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+  });
+
+  document.addEventListener("visibilitychange", onVisibilityChange);
+  container.addEventListener("pointerdown", onPointerDown);
+  container.addEventListener("pointermove", onPointerMove);
+  container.addEventListener("pointerup", onPointerUp);
+  container.addEventListener("pointercancel", onPointerUp);
+  container.addEventListener("pointerleave", onPointerLeave);
+
+  readThemeColor();
+  resize();
+
+  return {
+    destroy() {
+      cancelAnimationFrame(rafId);
+      cancelAnimationFrame(resizeRaf);
+      resizeObserver.disconnect();
+      themeObserver.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      container.removeEventListener("pointerdown", onPointerDown);
+      container.removeEventListener("pointermove", onPointerMove);
+      container.removeEventListener("pointerup", onPointerUp);
+      container.removeEventListener("pointercancel", onPointerUp);
+      container.removeEventListener("pointerleave", onPointerLeave);
+    },
+  };
 }
